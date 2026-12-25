@@ -9,6 +9,14 @@
 .fa-bd .head .co{flex:1}
 .fa-bd .head h2{margin:0;font-size:16px;color:var(--g)}
 .fa-bd .head .sub{color:var(--mut);font-size:11px}
+.fa-bd .head .addr{color:var(--ink);font-size:10.5px}
+.fa-bd .head .meta{align-self:flex-start;border:1px solid var(--line);border-radius:6px;padding:5px 9px;min-width:150px;font-size:11px}
+.fa-bd .head .meta div{display:flex;justify-content:space-between;gap:10px}
+.fa-bd .head .meta small{color:var(--mut);font-weight:600}
+.fa-bd .ttl{text-align:center;text-transform:uppercase;letter-spacing:.3px;font-size:14px;font-weight:800;color:var(--g);background:var(--gl);padding:5px;border-radius:6px;margin:0 0 8px}
+.fa-bd .sig{display:flex;justify-content:space-between;gap:40px;margin-top:34px;font-size:11px;break-inside:avoid}
+.fa-bd .sig div{flex:0 0 220px;border-top:1px solid #333;padding-top:4px;text-align:center}
+.fa-bd .sig small{display:block;color:var(--mut)}
 .fa-bd .card{border:1px solid #999;border-radius:8px;padding:8px 10px;margin-bottom:10px;break-inside:avoid}
 .fa-bd .card h3{margin:0 0 6px;color:var(--g);font-size:13px}
 .fa-bd .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 12px}
@@ -41,18 +49,27 @@
   <div class="head">
     {% if r.logo %}<img src="{{ r.logo }}" alt="">{% endif %}
     <div class="co">
-      <h2>Fertilizer Basal Dose Recommendation</h2>
-      <div class="sub">{{ r.company | e }}</div>
-      <div class="sub">{{ r.farmer_name | e }} · {{ r.printed_on }}{% if r.doc_name %} · {{ r.doc_name }}{% endif %}</div>
+      <h2>{{ r.company | e }}</h2>
+      {% if r.branch and r.branch.address %}<div class="addr">{{ r.branch.address | e }}</div>{% endif %}
+      {% if (r.branch and r.branch.phone) or r.company_email %}<div class="sub">
+        {%- if r.branch and r.branch.phone %}Phone: {{ r.branch.phone | e }}{% endif %}
+        {%- if r.branch and r.branch.phone and r.company_email %}  |  {% endif %}
+        {%- if r.company_email %}{{ r.company_email | e }}{% endif %}</div>{% endif %}
+      {% if r.branch %}<div class="sub"><b>{{ r.branch.label | e }}</b></div>{% endif %}
+    </div>
+    <div class="meta">
+      <div><small>No.</small><b>{{ r.doc_name or "Draft" }}</b></div>
+      <div><small>Date</small><b>{{ r.date }}</b></div>
     </div>
   </div>
+  <div class="ttl">Fertilizer Basal Dose Recommendation</div>
 
   <div class="card"><h3>Farmer Details</h3><div class="grid">
-    <div style="grid-column:span 2"><small>Farmer</small>{{ r.farmer_name | e }}</div>
+    <div style="grid-column:span 2"><small>Farmer Name</small>{{ r.farmer_name | e }}</div>
     <div><small>Mobile No.</small>{{ (r.mobile or "—") | e }}</div>
-    <div><small>WhatsApp No.</small>{{ (r.whatsapp or "—") | e }}</div>
+    <div><small>Recommended By</small>{{ (r.recommended_by or "—") | e }}</div>
     <div style="grid-column:span 3"><small>Address</small>{{ (r.address or "—") | e }}</div>
-    <div><small>Email ID</small>{{ (r.email or "—") | e }}</div>
+    <div><small>Farmer Category</small>{{ (r.farmer_category or "—") | e }}</div>
   </div><div style="margin-top:4px;color:#5d6f65;font-size:10px">Bag quantity rounding: {{ r.rounding }}</div></div>
 
   {% for c in r.crops %}
@@ -63,17 +80,17 @@
       {% for k, v in c.details %}<div><small>{{ k }}</small>{{ v }}</div>{% endfor %}
     </div>
     <table>
-      <thead><tr><th>#</th><th>Fertilizer</th><th class="r">Pack (kg)</th><th>Contains</th><th class="r">Rate</th><th>Unit</th>
+      <thead><tr><th>#</th><th>Fertilizer</th><th class="r">Pack (kg)</th><th>Contains</th><th class="r">Dose</th><th>Unit</th>
         <th class="r">Total qty (kg)</th><th class="r">Bags</th><th class="r">Cost / bag ₹</th><th class="r">₹ / kg</th>
         <th class="r">Total ₹</th><th class="r">₹ / plant</th></tr></thead>
       <tbody>
       {% for f in c.rows %}
         <tr><td>{{ f.no }}</td><td>{{ f.fertilizer | e }}</td><td class="r">{{ f.pack }}</td><td>{{ f.contains | e }}</td>
-          <td class="r">{{ f.rate }}</td><td>{{ f.unit }}</td><td class="r">{{ f.kg }}</td><td class="r">{{ f.bags }}</td>
+          <td class="r">{{ f.rate }}</td><td style="white-space:nowrap">{{ f.unit }}</td><td class="r">{{ f.kg }}{% if f.basis %}<br><small style="color:#5d6f65;white-space:nowrap">{{ f.basis | e }}</small>{% endif %}</td><td class="r">{{ f.bags }}</td>
           <td class="r">{{ f.cost }}</td><td class="r">{{ f.perkg }}</td><td class="r">{{ f.amount }}</td><td class="r">{{ f.cpp }}</td></tr>
       {% else %}<tr><td colspan="12" style="color:#5d6f65">No fertilizers added.</td></tr>{% endfor %}
       </tbody>
-      <tfoot><tr><td></td><td>{{ c.crop | e }} subtotal</td><td></td><td></td><td class="r">{{ c.t_gm }}</td><td>gm / plant</td>
+      <tfoot><tr><td></td><td>{{ c.crop | e }} subtotal</td><td></td><td></td><td class="r">{{ c.t_gm }}</td><td style="white-space:nowrap">gm / plant</td>
         <td class="r">{{ c.t_kg }}</td><td class="r">{{ c.t_bags }}</td><td></td><td></td><td class="r">{{ c.t_amount }}</td>
         <td class="r">{{ c.t_cpp }}</td></tr></tfoot>
     </table>
@@ -116,5 +133,9 @@
     </table>
   </div>
 
+  <div class="sig">
+    <div>Farmer Signature<small>{{ r.farmer_name | e }}</small></div>
+    <div>Recommended By – Signature<small>{{ (r.recommended_by or "") | e }}</small></div>
+  </div>
   <div class="note">Estimates only – product prices &amp; availability may vary. Always follow soil-test and expert recommendations.</div>
 </div>

@@ -124,7 +124,7 @@ class TestFarmAdvisory(IntegrationTestCase):
 		self.assertEqual((details["first_name"], details["last_name"]), ("Ramesh", "Patil"))
 
 	def test_spray_save_and_snapshot(self):
-		doc = _spray(self.customer).insert()
+		doc = _spray(self.customer, report_language="English + Marathi").insert()
 		self.assertEqual(doc.farmer_name, "Ramesh Patil")
 		self.assertEqual(doc.plant_count, 403)
 		self.assertEqual((doc.total_water, doc.tank_loads), (200, 1))
@@ -163,7 +163,7 @@ class TestFarmAdvisory(IntegrationTestCase):
 		self.assertEqual((doc.sprays[0].spray_no, doc.products[0].spray_no), (1, 1))
 
 	def test_spray_preview_matches_save(self):
-		doc = _spray(self.customer)
+		doc = _spray(self.customer, report_language="English + Marathi")
 		data = doc.as_dict(convert_dates_to_str=True)
 		data["__islocal"] = 1
 		for i, r in enumerate(data["sprays"] + data["products"]):
@@ -186,14 +186,15 @@ class TestFarmAdvisory(IntegrationTestCase):
 	def test_basal_mango_template(self):
 		doc = _basal(self.customer).insert()
 		crop = doc.crops[0]
-		self.assertEqual(crop.plant_count, 193)
+		# 15 × 15 ft on 1 acre = 193.6 plants → nearest whole plant (was floor: 193)
+		self.assertEqual(crop.plant_count, 194)
 		names = [f.fertilizer_name for f in doc.fertilizers]
 		self.assertEqual(names[0], "ORGANIC 4 G - NPK")
 		self.assertEqual(len(names), 8)
 		bio = doc.fertilizers[1]
 		self.assertEqual((bio.pack_kg, bio.contains), (25, "BIO AVAILABLE PHOSPHORUS 10 %"))
 		self.assertAlmostEqual(doc.grand_total, sum(f.amount for f in doc.fertilizers))
-		self.assertAlmostEqual(crop.cost_per_plant, crop.total_cost / 193)
+		self.assertAlmostEqual(crop.cost_per_plant, crop.total_cost / 194)
 		self.assertEqual(len(doc.purchase_items), 8)
 		frappe.get_print("Basal Dose Recommendation", doc.name, "Basal Dose Recommendation Report", doc=doc)
 

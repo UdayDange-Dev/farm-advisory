@@ -13,6 +13,8 @@ from frappe.permissions import add_permission, update_permission_property
 from farm_advisory.setup import seed_data as S
 
 ROLES = ("Farm Advisory Manager", "Farm Advisor")
+# approves and issues Crop Consultation prescriptions; reads farmers, never edits them
+AGRONOMIST = "Farm Agronomist"
 # Tables the app's own files are imported into, which only a migrated Frappe v16.50+ site has.
 REQUIRED_FRAMEWORK_TABLES = ("Sidebar", "Sidebar Item")
 
@@ -49,7 +51,7 @@ def setup():
 
 # --------------------------------------------------------------------------- #
 def create_roles():
-	for role in ROLES:
+	for role in (*ROLES, AGRONOMIST):
 		if not frappe.db.exists("Role", role):
 			frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(
 				ignore_permissions=True
@@ -150,25 +152,34 @@ def make_custom_fields():
 
 
 def grant_erpnext_permissions():
-	"""Advisors pick and create farmers (Customer) and read branches.
+	"""Advisors pick and create farmers (Customer) and read branches and addresses.
 
 	Uses Custom DocPerm, so ERPNext's own permission files are untouched.
 	"""
+	advisor = (
+		("Customer", ("read", "write", "create", "report", "print")),
+		("Branch", ("read",)),
+		# the farmer address shown on every calculator comes from ERPNext Address
+		("Address", ("read",)),
+	)
+	agronomist = (("Customer", ("read", "report", "print")), ("Branch", ("read",)), ("Address", ("read",)))
 	for role in ROLES:
-		for doctype, rights in (
-			("Customer", ("read", "write", "create", "report", "print")),
-			("Branch", ("read",)),
+		_grant(role, advisor)
+	_grant(AGRONOMIST, agronomist)
+
+
+def _grant(role, grants):
+	for doctype, rights in grants:
+		if frappe.db.exists(
+			"Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}
 		):
-			if frappe.db.exists(
-				"Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}
-			):
-				continue
-			add_permission(doctype, role, 0)
-			for right in rights:
-				update_permission_property(doctype, role, 0, right, 1, validate=False)
-			# Custom DocPerm defaults export to 1; only grant what is listed above.
-			if "export" not in rights:
-				update_permission_property(doctype, role, 0, "export", 0, validate=False)
+			continue
+		add_permission(doctype, role, 0)
+		for right in rights:
+			update_permission_property(doctype, role, 0, right, 1, validate=False)
+		# Custom DocPerm defaults export to 1; only grant what is listed above.
+		if "export" not in rights:
+			update_permission_property(doctype, role, 0, "export", 0, validate=False)
 
 
 # --------------------------------------------------------------------------- #
@@ -193,12 +204,7 @@ def seed_masters():
 		for en, mr in rows:
 			_ensure(dt, en, {f"{key}_name": en, f"{key}_name_mr": mr})
 
-	for branch, mr, address, phone in S.BRANCHES:
-		if not frappe.db.exists("Branch", branch):
-			_insert(
-				"Branch",
-				{"branch": branch, "fa_branch_name_mr": mr, "fa_address": address, "fa_phone": phone},
-			)
+	seed_branches()
 
 	for name, mr, cap in S.SPRAY_EQUIPMENT:
 		_ensure(
@@ -274,6 +280,53 @@ def seed_masters():
 		)
 
 
+def seed_branches():
+	"""Add the Agri Smart branches without touching a site's own Branch master.
+
+	Branch is ERPNext's shared master, so a site that already has branches may name them
+	differently (naming rule / renamed records), or carry its own mandatory custom fields.
+	Matching only on ``name`` then inserts a duplicate ``branch`` value (unique) or fails
+	mandatory checks, and the whole install aborts. Here we:
+	  * skip entirely when ``farm_advisory_skip_branch_seed`` is set in site_config.json;
+	  * match an existing record on the ``branch`` field as well as on ``name``;
+	  * only fill the Marathi / address / phone fields where they are blank;
+	  * log and skip a branch that cannot be inserted instead of failing the install.
+	Branch is optional on every Farm Advisory form, so a skipped branch breaks nothing.
+	"""
+	if frappe.conf.get("farm_advisory_skip_branch_seed"):
+		return
+
+	for branch, mr, address, phone in S.BRANCHES:
+		extra = {"fa_branch_name_mr": mr, "fa_address": address, "fa_phone": phone}
+		existing = frappe.db.get_value("Branch", {"branch": branch}, "name") or frappe.db.exists(
+			"Branch", branch
+		)
+		if existing:
+			current = frappe.db.get_value("Branch", existing, list(extra), as_dict=True) or {}
+			blanks = {k: v for k, v in extra.items() if not current.get(k)}
+			if blanks:
+				frappe.db.set_value("Branch", existing, blanks, update_modified=False)
+			continue
+
+		try:
+			frappe.db.savepoint("fa_branch_seed")
+			_insert("Branch", {"branch": branch, **extra})
+		except Exception:
+			frappe.db.rollback(save_point="fa_branch_seed")
+			frappe.log_error(
+				title=f"Farm Advisory: skipped seeding Branch '{branch}'",
+				message=frappe.get_traceback(),
+			)
+
+
+def _first_seeded_branch():
+	for branch, *_ in S.BRANCHES:
+		name = frappe.db.get_value("Branch", {"branch": branch}, "name")
+		if name:
+			return name
+	return None
+
+
 def seed_settings():
 	s = frappe.get_single("Farm Advisory Settings")
 	changed = False
@@ -281,8 +334,9 @@ def seed_settings():
 		"company_name": S.COMPANY_NAME,
 		"report_email": S.COMPANY_EMAIL,
 		"report_tagline": S.REPORT_TAGLINE,
-		"default_branch": S.BRANCHES[0][0],
-		"default_report_language": "English + Marathi",
+		# Only point at a branch that really exists, or the Link validation fails the save.
+		"default_branch": _first_seeded_branch(),
+		"default_report_language": "English",
 		"default_bag_rounding": "Round up (full bags)",
 	}
 	for field, value in defaults.items():

@@ -1,0 +1,92 @@
+{
+ "actions": [],
+ "creation": "2026-11-19 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "media_type",
+  "image",
+  "video",
+  "plant_part",
+  "case_no",
+  "caption",
+  "include_in_print",
+  "captured_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "media_type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "Photo\nVideo",
+   "default": "Photo",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach Image",
+   "label": "Photo",
+   "in_list_view": 1,
+   "columns": 2,
+   "depends_on": "eval:doc.media_type!='Video'"
+  },
+  {
+   "fieldname": "video",
+   "fieldtype": "Attach",
+   "label": "Video",
+   "depends_on": "eval:doc.media_type=='Video'",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "plant_part",
+   "fieldtype": "Select",
+   "label": "Tag",
+   "in_list_view": 1,
+   "columns": 1,
+   "options": "\nWhole plant\nLeaf\nFruit\nStem\nRoot zone\nSoil\nPest close-up\nIrrigation equipment\nOther"
+  },
+  {
+   "fieldname": "case_no",
+   "fieldtype": "Int",
+   "label": "Diagnosis Case No.",
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "The diagnosis case this photo or video is evidence for."
+  },
+  {
+   "fieldname": "caption",
+   "fieldtype": "Data",
+   "label": "Caption",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "include_in_print",
+   "fieldtype": "Check",
+   "label": "Print",
+   "default": "1",
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Include this photo on the printed photo sheet."
+  },
+  {
+   "fieldname": "captured_on",
+   "fieldtype": "Datetime",
+   "label": "Captured On"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-24 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Agrismart Crop Consultancy",
+ "name": "Crop Consultation Photo",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

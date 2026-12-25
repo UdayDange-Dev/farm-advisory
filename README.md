@@ -117,7 +117,7 @@ Installing (or `bench migrate`) creates the roles, custom fields and
 permissions and seeds the reference master data. Seeding is idempotent and
 never overwrites records you have edited.
 
-**PDF / WhatsApp sharing** uses Frappe v16's Chrome PDF generator. On each
+**PDF download** uses Frappe v16's Chrome PDF generator. On each
 server, install Chromium and the libraries and font it needs:
 
 ```bash
@@ -222,9 +222,7 @@ Advisors also get read/write/create on Customer and read on Branch.
 ### Sharing and export
 
 * **Print / Download PDF**: the A4 print formats above. The Spray report follows the record's *Language* (English, Marathi, or both). The Basal report is in English, as in the prototype. The Basal form does not show the report: it appears only in print preview, print and PDF.
-* **WhatsApp**:
-  * Where the browser can share files (most mobile browsers over HTTPS), the PDF goes through the device share sheet.
-  * Otherwise the PDF is downloaded and WhatsApp opens with the message text, and the user attaches the file. `wa.me` links cannot carry attachments, and the dialog says so.
+* **WhatsApp**: messages are sent through the Frappe WhatsApp app, so the forms have no WhatsApp button of their own. **Report → Copy Text** copies the ready message (farmer, crop, products, doses) to paste there. On a Crop Consultation still in Draft, it asks first.
 * **Excel / CSV** (Basal): UTF-8 with a BOM, so Excel shows Marathi correctly. Columns are the same as the prototype's export.
 * **Import Old Calculator File** (Basal, on new records): loads a JSON file saved by the HTML calculator's "Save" button.
 
@@ -238,7 +236,7 @@ Advisors also get read/write/create on Customer and read on Branch.
 
 1. **Spray plant count before water.** For water "per plant", the prototype briefly used the previous plant count after an area or spacing change (a one-event lag). Here the plant count is calculated first.
 2. **No browser storage.** Records are saved in the database. JSON export was not added, because the records, PDF and CSV cover it. Old files can still be imported.
-3. **Branch is ERPNext's Branch DocType**, extended with the Marathi name, address and phone. It is not a separate master.
+3. **Branch is ERPNext's Branch DocType**, extended with the Marathi name, address and phone. It is not a separate master. On install, the four Agri Smart branches are added only if no Branch with the same `branch` value exists; existing branches are never overwritten (only blank Marathi/address/phone fields are filled), and a branch that cannot be inserted (for example because the site has its own mandatory fields on Branch) is skipped and logged in Error Log instead of failing the install. To skip branch seeding entirely on a site that has its own branches, run `bench --site <site> set-config farm_advisory_skip_branch_seed 1` before `install-app`.
 4. **Basal print** gets the company header (logo, company name).
 5. **Marathi names were added to the Guava, Mango and Papaya crop masters.** These crops appear only in the English Basal list.
 6. **PIN code** is free text checked as 6 digits. **Mobile / WhatsApp** must be 10 digits; a leading `+91` or `0` is removed.

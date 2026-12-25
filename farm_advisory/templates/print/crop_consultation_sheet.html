@@ -1,0 +1,56 @@
+{#- v5 photo sheet (photos ticked "Include in print"). Context: r = fa_consultation_sheet_context(doc). -#}
+<style>
+.fa-cc-sh{--g9:#124a1f;--g7:#1e6b2e;--g1:#e8f4ea;background:#fff;color:#111;
+  font-family:'Noto Sans','Noto Sans Devanagari','Nirmala UI','Mangal','Segoe UI',Arial,sans-serif;
+  font-size:12px;line-height:1.35;max-width:794px;margin:0 auto}
+.fa-cc-sh *{box-sizing:border-box}
+.fa-cc-sh .hd{display:flex;gap:14px;align-items:center;border-bottom:3px solid var(--g7);padding-bottom:10px}
+.fa-cc-sh .hd img{height:60px;width:auto}
+.fa-cc-sh .hd .co{flex:1}
+.fa-cc-sh .hd .co b{font-size:16px;color:var(--g9);display:block}
+.fa-cc-sh .hd .co span{display:block;font-size:11px;color:#333}
+.fa-cc-sh .ttl{text-align:center;font-size:16px;font-weight:800;margin:10px 0 6px;color:var(--g9);
+  background:var(--g1);padding:6px;border-radius:6px}
+.fa-cc-sh .who{font-size:12px;margin-bottom:8px}
+.fa-cc-sh .draft{text-align:center;color:#9a3412;border:1px dashed #9a3412;border-radius:6px;padding:4px;
+  margin-bottom:8px;font-weight:700}
+.fa-cc-sh table{width:100%;border-collapse:collapse;font-size:11.5px}
+.fa-cc-sh th{background:var(--g1);border:1px solid #9db8a3;padding:5px;text-align:left;font-size:11px}
+.fa-cc-sh td{border:1px solid #c5d6c9;padding:6px 5px;vertical-align:top}
+.fa-cc-sh td.ck{text-align:center;font-size:15px;width:28px}
+.fa-cc-sh h4{margin:12px 0 4px;color:var(--g9)}
+.fa-cc-sh ol{margin:0;padding-left:20px;line-height:1.6}
+.fa-cc-sh .pg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fa-cc-sh figure{margin:0;border:1px solid #c5d6c9;border-radius:6px;padding:6px;break-inside:avoid}
+.fa-cc-sh figure img{width:100%;height:auto;max-height:330px;object-fit:contain;display:block}
+.fa-cc-sh figcaption{font-size:10.5px;color:#333;margin-top:4px}
+.fa-cc-sh .none{padding:12px;color:#555}
+.fa-cc-sh .foot{text-align:center;font-size:9.5px;color:#666;margin-top:12px;border-top:1px dashed #999;padding-top:6px}
+@media print{.fa-cc-sh tr{break-inside:avoid}.fa-cc-sh thead{display:table-header-group}
+  .fa-cc-sh *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+<div class="fa-cc-sh">
+  <div class="hd">
+    {% if r.logo %}<img src="{{ r.logo }}" alt="">{% endif %}
+    <div class="co">
+      <b>{{ r.company | e }}</b>
+      {% if r.branch %}
+        {% if r.branch.address %}<span>{{ r.branch.address | e }}</span>{% endif %}
+        <span>{{ r.L.phone }}: {{ r.branch.phone | e }}{% if r.email %}  |  {{ r.email | e }}{% endif %}</span>
+      {% elif r.email %}<span>{{ r.email | e }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="ttl">{{ r.title }}</div>
+  <div class="who"><b>{{ r.farmer | e }}</b>{% if r.village %} · {{ r.village | e }}{% endif %}
+    {% if r.crop %} · {{ r.L.crop }}: {{ r.crop | e }}{% endif %}
+    {% if r.farm_id %} · {{ r.L.farm_id }}: {{ r.farm_id }}{% endif %} · {{ r.L.visit }}: {{ r.visit }}
+    {% if r.consultant %} · {{ r.consultant | e }}{% endif %}</div>
+    {% if r.photos %}
+    <div class="pg">{% for p in r.photos %}
+      <figure><img src="{{ p.src }}" alt=""><figcaption><b>{{ p.tag | e }}</b>{% if p.case %} · {{ r.L.case }} {{ p.case }}{% endif %}
+        {% if p.when %} · {{ p.when }}{% endif %}{% if p.caption %}<br>{{ p.caption | e }}{% endif %}</figcaption></figure>
+    {% endfor %}</div>
+    {% else %}<div class="none">{{ r.L.none }}</div>{% endif %}
+
+  <div class="foot">{{ r.company | e }} · {{ r.L.footer }} · {{ r.L.generated }}: {{ r.generated_on }}</div>
+</div>

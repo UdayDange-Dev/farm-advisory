@@ -12,6 +12,7 @@ from farm_advisory.utils.spray_calc import apply_spray_calculation
 
 class SpraySchedule(FarmerMixin, Document):
 	def validate(self):
+		self.set_print_defaults()
 		self.set_farmer_fields()
 		self.normalise_sprays(strict=True)
 		self.validate_products()

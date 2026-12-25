@@ -28,13 +28,16 @@ class TestSprayCalc(UnitTestCase):
 	def test_area_and_plants(self):
 		# 1 acre, 12 × 9 ft  → 43560 / 108 = 403.33 → 403
 		self.assertEqual(S.auto_plants(1, "Acre", 12, 9, "Feet"), 403)
-		# Guntha is 1089 sq ft; metres convert at 3.28084 ft
-		self.assertEqual(S.auto_plants(1, "Guntha", 3, 3, "Metre"), js_round(1089 / (3 * 3.28084) ** 2))
+		# Guntha is 1089 sq ft; 1 m = 1 / 0.3048 ft exactly (was the truncated 3.28084)
+		self.assertEqual(S.auto_plants(1, "Guntha", 3, 3, "Metre"), js_round(1089 / (3 / 0.3048) ** 2))
 		self.assertEqual(S.auto_plants(1, "Acre", 0, 9, "Feet"), 0)
 
 	def test_water_bases(self):
 		self.assertAlmostEqual(S.total_water("Litres per acre", 200, 2, "Acre", 0), 400)
-		self.assertAlmostEqual(S.total_water("Litres per acre", 200, 1, "Hectare", 0), 200 * 107639.1 / 43560)
+		# 1 ha = 10000 m² = 107639.1041671 sq ft exactly (was the truncated 107639.1)
+		self.assertAlmostEqual(
+			S.total_water("Litres per acre", 200, 1, "Hectare", 0), 200 * (10000 / 0.3048**2) / 43560
+		)
 		self.assertEqual(S.total_water("Litres per plant", 1.5, 1, "Acre", 403), 604.5)
 		self.assertEqual(S.total_water("Total water (manual)", 750, 9, "Acre", 9), 750)
 
@@ -66,14 +69,17 @@ class TestSprayCalc(UnitTestCase):
 	def test_age(self):
 		self.assertEqual(S.age("2025-01-15", "2026-03-10", "en"), ("1 yr 1 mo 23 days  (419 days)", 419))
 		self.assertEqual(S.age("2026-03-10", "2026-03-10", "en"), ("0 days  (0 days)", 0))
-		self.assertEqual(S.age("2026-03-11", "2026-03-10", "en")[0], "Date is in the future")
+		self.assertEqual(S.age("2026-03-11", "2026-03-10", "en")[0], "Not planted yet – planting in 1 day")
 		self.assertIn("वर्ष", S.age("2025-01-15", "2026-03-10", "mr")[0])
 
 
 class TestBasalCalc(UnitTestCase):
-	def test_plants_floor(self):
-		# Mango 15 × 15 ft on 1 acre: 4046.856 / 4.572² = 193.6 → floor 193 (not 194)
-		self.assertEqual(B.auto_plants(1, "Acre", 15, 15, "Feet"), 193)
+	def test_plants_nearest(self):
+		# Mango 15 × 15 ft on 1 acre: 43560 / 225 = 193.6 → nearest whole plant 194.
+		# Basal used to floor with truncated constants (193); both calculators now
+		# share utils.measure.plant_count — see that function for the rationale.
+		self.assertEqual(B.auto_plants(1, "Acre", 15, 15, "Feet"), 194)
+		self.assertEqual(B.auto_plants(1, "Acre", 15, 15, "Feet"), S.auto_plants(1, "Acre", 15, 15, "Feet"))
 		self.assertEqual(B.auto_plants(1, "Hectare", 5, 4, "Metre"), 500)
 		self.assertEqual(B.auto_plants(10, "Guntha", 0, 4, "Metre"), 0)
 
@@ -84,6 +90,28 @@ class TestBasalCalc(UnitTestCase):
 		self.assertEqual(B.bags_of(12.5, 25, B.ROUND_NEAREST), 1)  # half rounds up, like Excel
 		self.assertAlmostEqual(B.bags_of(9.65, 25, B.ROUND_NONE), 0.386)
 		self.assertEqual(B.bags_of(10, 0, B.ROUND_UP), 0)
+
+	def test_row_per_area_units(self):
+		from farm_advisory.utils import measure
+
+		acre = measure.to_sq_m(1, "Acre")
+		# 50 kg per acre on 2 acres = 100 kg, whatever the plant count
+		r = B.row_calc(50, "kg / acre", 25, 1250, 400, B.ROUND_UP, 2 * acre)
+		self.assertAlmostEqual(r["kg"], 100)
+		self.assertEqual((r["bags"], r["amount"]), (4, 5000))
+		self.assertAlmostEqual(r["gm"], 250)  # per-plant equivalent: 100 kg / 400 plants
+		# 1 acre is 40 guntha: 2 kg per guntha on 1 acre = 80 kg
+		self.assertAlmostEqual(B.row_calc(2, "kg / guntha", 25, 0, 100, B.ROUND_NONE, acre)["kg"], 80)
+		# 100 kg per hectare on 1 hectare
+		ha = measure.to_sq_m(1, "Hectare")
+		self.assertAlmostEqual(B.row_calc(100, "kg / hectare", 50, 0, 0, B.ROUND_UP, ha)["kg"], 100)
+		# no plants: the quantity still follows the area; per-plant figures are 0
+		zero = B.row_calc(100, "kg / hectare", 50, 900, 0, B.ROUND_UP, ha)
+		self.assertEqual((zero["gm"], zero["cost_per_plant"]), (0, 0))
+		self.assertEqual(zero["amount"], 1800)
+		self.assertEqual(
+			B.RATE_UNITS, ("gm / plant", "kg / plant", "kg / acre", "kg / guntha", "kg / hectare")
+		)
 
 	def test_row(self):
 		r = B.row_calc(0.05, "kg / plant", 25, 1250, 193, B.ROUND_UP)

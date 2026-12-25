@@ -9,7 +9,7 @@ LANGUAGES = {"English + Marathi": "both", "English": "en", "Marathi": "mr"}
 
 
 def lang_key(report_language):
-	return LANGUAGES.get(report_language or "", "both")
+	return LANGUAGES.get(report_language or "", "en")
 
 
 def tr(en, mr=None, lang="both"):

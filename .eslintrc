@@ -26,6 +26,7 @@
 	"root": true,
 	"globals": {
 		"frappe": true,
+		"farm_advisory": true,
 		"Vue": true,
 		"SetVueGlobals": true,
 		"__": true,
