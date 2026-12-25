@@ -36,6 +36,7 @@ def qty_basis(rate, rate_unit, plants, crop=None):
 	unit = (rate_unit or "gm / plant").split(" ")[0]
 	return f"{fmt(rate, 4)} {unit} × {fmt(plants, 0)} plants"
 
+
 ROUND_UP = "Round up (full bags)"
 ROUND_NEAREST = "Nearest bag (like Excel)"
 ROUND_NONE = "No rounding (exact)"

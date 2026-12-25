@@ -47,19 +47,28 @@ def _require_approver(action):
 def approval_gaps(doc):
 	"""What is still missing before approval: ``[(en, mr)]``; empty when ready."""
 	gaps = []
-	if not ((doc.first_name or "").strip() and (doc.last_name or "").strip() and (doc.mobile_no or "").strip()):
+	if not (
+		(doc.first_name or "").strip() and (doc.last_name or "").strip() and (doc.mobile_no or "").strip()
+	):
 		gaps.append(("Farmer first name, last name and mobile", "शेतकऱ्याचे नाव, आडनाव व मोबाईल"))
 	if not any(b.crop for b in doc.get("crop_blocks") or []):
 		gaps.append(("At least one crop block with a crop", "किमान एक पीक विभाग (पिकासह)"))
 	has_case_evidence = any(cint(p.evidence_count) for p in doc.get("problems") or [])
 	has_tests = cint(doc.tests_normal) + cint(doc.tests_watch) + cint(doc.tests_action) > 0
 	if not (has_case_evidence or has_tests):
-		gaps.append((
-			"Evidence: a diagnosis case with a linked photo / video, or soil / water test values",
-			"पुरावा: फोटो / व्हिडिओ जोडलेले निदान प्रकरण, किंवा माती / पाणी चाचणी मूल्ये",
-		))
-	if not (any((p.product or "").strip() for p in doc.get("prescription_items") or []) or (doc.agronomic_notes or "").strip()):
-		gaps.append(("At least one product / fertilizer or an agronomic note", "किमान एक उत्पादन / खत किंवा कृषी टिप्पणी"))
+		gaps.append(
+			(
+				"Evidence: a diagnosis case with a linked photo / video, or soil / water test values",
+				"पुरावा: फोटो / व्हिडिओ जोडलेले निदान प्रकरण, किंवा माती / पाणी चाचणी मूल्ये",
+			)
+		)
+	if not (
+		any((p.product or "").strip() for p in doc.get("prescription_items") or [])
+		or (doc.agronomic_notes or "").strip()
+	):
+		gaps.append(
+			("At least one product / fertilizer or an agronomic note", "किमान एक उत्पादन / खत किंवा कृषी टिप्पणी")
+		)
 	return gaps
 
 
@@ -73,7 +82,9 @@ def validate(doc):
 	if not doc.flags.workflow_action and not frappe.flags.in_patch:
 		if doc.status != old_status:
 			frappe.throw(
-				_("The prescription status changes only through Approve, Issue to Farmer or Revert to Draft."),
+				_(
+					"The prescription status changes only through Approve, Issue to Farmer or Revert to Draft."
+				),
 				title=_("Use the Workflow Actions"),
 			)
 		if before:
@@ -87,9 +98,9 @@ def validate(doc):
 		changed = locked_changes(doc, before)
 		if changed:
 			frappe.throw(
-				_("This prescription is {0} and locked. Only follow-ups and the next visit can change. Changed: {1}. Ask an agronomist to Revert to Draft first.").format(
-					_(old_status), ", ".join(changed)
-				),
+				_(
+					"This prescription is {0} and locked. Only follow-ups and the next visit can change. Changed: {1}. Ask an agronomist to Revert to Draft first."
+				).format(_(old_status), ", ".join(changed)),
 				title=_("Prescription Locked"),
 			)
 
@@ -112,7 +123,7 @@ def locked_changes(doc, before):
 def _rows_differ(rows, old_rows, skip):
 	if [r.name for r in rows] != [r.name for r in old_rows]:
 		return True
-	for r, o in zip(rows, old_rows):
+	for r, o in zip(rows, old_rows, strict=True):
 		for df in r.meta.fields:
 			if df.fieldtype in NO_VALUE or df.read_only or df.fieldname in skip:
 				continue
@@ -155,7 +166,10 @@ def approve(doc):
 	gaps = approval_gaps(doc)
 	if gaps:
 		frappe.throw(
-			_("Complete these before approval:") + "<ul>" + "".join(f"<li>{_(en)}</li>" for en, _mr in gaps) + "</ul>",
+			_("Complete these before approval:")
+			+ "<ul>"
+			+ "".join(f"<li>{_(en)}</li>" for en, _mr in gaps)
+			+ "</ul>",
 			title=_("Not Ready for Approval"),
 		)
 	user = frappe.session.user
@@ -194,7 +208,9 @@ def revert(doc, reason):
 		doc,
 		DRAFT,
 		{"approved_by": None, "approved_on": None, "issued_by": None, "issued_on": None},
-		_("Reverted from {0} to Draft by {1}. Reason: {2}").format(_(was), get_fullname(frappe.session.user), frappe.utils.escape_html(reason)),
+		_("Reverted from {0} to Draft by {1}. Reason: {2}").format(
+			_(was), get_fullname(frappe.session.user), frappe.utils.escape_html(reason)
+		),
 	)
 
 
@@ -206,7 +222,17 @@ FARMER_FIELDS = (
 	"pin_code", "mobile_no", "whatsapp_same_as_mobile", "whatsapp_no", "email_id", "customer_address",
 	"address_display", "branch", "report_language",
 )  # fmt: skip
-BLOCK_FIELDS = ("crop", "variety", "plantation_date", "bahar", "area", "area_unit", "row_spacing", "plant_spacing", "spacing_unit")
+BLOCK_FIELDS = (
+	"crop",
+	"variety",
+	"plantation_date",
+	"bahar",
+	"area",
+	"area_unit",
+	"row_spacing",
+	"plant_spacing",
+	"spacing_unit",
+)
 PER_LITRE = re.compile(r"^\s*(1\s*)?(l|lt|ltr|lit|litre|liter|litres|liters|लि)\b", re.I)
 DOSE_PER_LITRE = {"ml": "ml / L", "gm": "gm / L"}
 
@@ -217,7 +243,10 @@ def spray_product(name):
 	if not name:
 		return None
 	return frappe.db.get_value(
-		"Spray Product", {"name": name, "is_active": 1}, ["name", "category", "default_dose_unit"], as_dict=True
+		"Spray Product",
+		{"name": name, "is_active": 1},
+		["name", "category", "default_dose_unit"],
+		as_dict=True,
 	)
 
 
@@ -263,9 +292,9 @@ def make_spray_schedule(source_name, block_no=1):
 			target.append("products", row)
 	if not_found:
 		frappe.msgprint(
-			_("Not in the Spray Product list, so not filled in: {0}. Pick them in the Spray Schedule.").format(
-				", ".join(frappe.utils.escape_html(x) for x in not_found)
-			),
+			_(
+				"Not in the Spray Product list, so not filled in: {0}. Pick them in the Spray Schedule."
+			).format(", ".join(frappe.utils.escape_html(x) for x in not_found)),
 			title=_("Products to Add"),
 			indicator="orange",
 		)

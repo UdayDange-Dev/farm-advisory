@@ -181,7 +181,9 @@ class TestMultiCrop(IntegrationTestCase):
 
 		# the live preview returns it for the form
 		out = api.preview_basal_dose(doc.as_json())
-		self.assertIn("100 kg/acre × 2 acre (Well side)", [r.get("qty_basis") for r in out["fertilizers"].values()])
+		self.assertIn(
+			"100 kg/acre × 2 acre (Well side)", [r.get("qty_basis") for r in out["fertilizers"].values()]
+		)
 
 	def test_area_rate_needs_a_plot_area(self):
 		mango = api.get_crop_defaults("Mango")["template"][0]
@@ -200,7 +202,9 @@ class TestMultiCrop(IntegrationTestCase):
 
 	def test_print_header_farmer_and_signatures(self):
 		"""Date and number top right, the company's full address, the farmer block and both signatures."""
-		branch = frappe.db.get_value("Branch", {"fa_address": ["is", "set"]}, ["name", "fa_address", "fa_phone"], as_dict=True)
+		branch = frappe.db.get_value(
+			"Branch", {"fa_address": ["is", "set"]}, ["name", "fa_address", "fa_phone"], as_dict=True
+		)
 		doc = frappe.get_doc(
 			{
 				"doctype": BASAL,
@@ -224,7 +228,15 @@ class TestMultiCrop(IntegrationTestCase):
 			first_line = branch.fa_address.splitlines()[0].strip()
 			self.assertIn(frappe.utils.escape_html(first_line), head)
 		farmer = html[html.index("Farmer Details") : html.index("Farmer Details") + 900]
-		for text in ("Farmer Name", "Ramesh Patil", "Mobile No.", MOBILE, "Address", "Recommended By", doc.recommended_by_name):
+		for text in (
+			"Farmer Name",
+			"Ramesh Patil",
+			"Mobile No.",
+			MOBILE,
+			"Address",
+			"Recommended By",
+			doc.recommended_by_name,
+		):
 			self.assertIn(text, farmer)
 		self.assertNotIn("WhatsApp No.", farmer)
 		self.assertIn("Farmer Signature", html)
@@ -233,7 +245,9 @@ class TestMultiCrop(IntegrationTestCase):
 		# a record saved before these fields prints its creator
 		frappe.db.set_value(BASAL, doc.name, {"recommended_by": None, "recommended_by_name": None})
 		old = frappe.get_doc(BASAL, doc.name)
-		self.assertIn(frappe.utils.get_fullname(old.owner), frappe.get_print(BASAL, old.name, PRINT_FORMAT, doc=old))
+		self.assertIn(
+			frappe.utils.get_fullname(old.owner), frappe.get_print(BASAL, old.name, PRINT_FORMAT, doc=old)
+		)
 
 	# 2, 5, 6 ────────────────────────────────────────────────────────
 	def test_three_crops_one_recommendation(self):

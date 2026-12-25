@@ -24,7 +24,13 @@ FILTER_WORDS = {
 	"filter_disc": ("disc", "disk"),
 	"filter_hydrocyclone": ("hydro", "cyclone"),
 }
-TIMINGS = {"morning": "Morning", "evening": "Evening", "mid-day": "Mid-day", "midday": "Mid-day", "noon": "Mid-day"}
+TIMINGS = {
+	"morning": "Morning",
+	"evening": "Evening",
+	"mid-day": "Mid-day",
+	"midday": "Mid-day",
+	"noon": "Mid-day",
+}
 DEFAULT_PRECAUTIONS = ("prec_ph", "prec_seq", "prec_water", "prec_qty")
 ALL_PRECAUTIONS = (*DEFAULT_PRECAUTIONS, "prec_ppe", "prec_phi", "prec_wind")
 

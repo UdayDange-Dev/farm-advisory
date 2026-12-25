@@ -19,12 +19,12 @@ SPRAY_TEMPLATE = "farm_advisory/templates/print/spray_schedule.html"
 BASAL_TEMPLATE = "farm_advisory/templates/print/basal_dose.html"
 
 
-
 def farmer_category_text(value, lang):
 	"""Farmer category in the record's language ("Small", "अल्प भूधारक", or both)."""
 	from farm_advisory.utils.farmer import FARMER_CATEGORIES
 
 	return i18n.opt(value, FARMER_CATEGORIES, lang) if value else ""
+
 
 def dmy(value):
 	"""``dmy()``: yyyy-mm-dd -> dd-mm-yyyy."""
@@ -526,9 +526,7 @@ def fa_consultation_context(doc):
 		generated_on=dmy(today()),
 		doc_name=doc.name if not doc.is_new() else "",
 		tests=out.test_findings(doc, lang),
-		test_meta=" · ".join(
-			x for x in (doc.test_lab, doc.test_sample_id, dmy(doc.test_sample_date)) if x
-		),
+		test_meta=" · ".join(x for x in (doc.test_lab, doc.test_sample_id, dmy(doc.test_sample_date)) if x),
 		precautions=out.precautions(doc, lang),
 		spray=out.linked_spray_rows(doc, lang),
 		approved=_signoff(doc.approved_by, doc.approved_on),

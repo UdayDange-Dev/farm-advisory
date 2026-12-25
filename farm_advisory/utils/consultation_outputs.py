@@ -95,7 +95,16 @@ def spray_schedules(customer, consultation=None, user_list=True, limit=50):
 	rows = get(
 		"Spray Schedule",
 		filters=filters,
-		fields=["name", "posting_date", "crop", "variety", "area", "area_unit", "crop_consultation", "grand_total"],
+		fields=[
+			"name",
+			"posting_date",
+			"crop",
+			"variety",
+			"area",
+			"area_unit",
+			"crop_consultation",
+			"grand_total",
+		],
 		order_by="posting_date desc, creation desc",
 		limit_page_length=limit,
 	)

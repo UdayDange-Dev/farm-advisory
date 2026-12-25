@@ -109,7 +109,9 @@ class TestBasalCalc(UnitTestCase):
 		zero = B.row_calc(100, "kg / hectare", 50, 900, 0, B.ROUND_UP, ha)
 		self.assertEqual((zero["gm"], zero["cost_per_plant"]), (0, 0))
 		self.assertEqual(zero["amount"], 1800)
-		self.assertEqual(B.RATE_UNITS, ("gm / plant", "kg / plant", "kg / acre", "kg / guntha", "kg / hectare"))
+		self.assertEqual(
+			B.RATE_UNITS, ("gm / plant", "kg / plant", "kg / acre", "kg / guntha", "kg / hectare")
+		)
 
 	def test_row(self):
 		r = B.row_calc(0.05, "kg / plant", 25, 1250, 193, B.ROUND_UP)

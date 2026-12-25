@@ -170,7 +170,9 @@ def grant_erpnext_permissions():
 
 def _grant(role, grants):
 	for doctype, rights in grants:
-		if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}):
+		if frappe.db.exists(
+			"Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}
+		):
 			continue
 		add_permission(doctype, role, 0)
 		for right in rights:

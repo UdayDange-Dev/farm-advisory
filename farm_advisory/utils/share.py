@@ -14,20 +14,20 @@ from frappe import _
 from frappe.utils import cint
 
 from farm_advisory.utils import consultation_outputs as out
+from farm_advisory.utils.basal_calc import PER_AREA_UNITS
 from farm_advisory.utils.i18n import SPACING_UNITS, tr
 from farm_advisory.utils.numbers import fmt, inr, inr0, js_round, num
 from farm_advisory.utils.report import dmy
-from farm_advisory.utils.basal_calc import PER_AREA_UNITS
 from farm_advisory.utils.spray_calc import dose_key
 
 BASAL_AREA_KEYS = {"Acre": "acre", "Hectare": "ha", "Guntha": "guntha"}
-
 
 
 def _category(value, t):
 	from farm_advisory.utils.farmer import FARMER_CATEGORIES
 
 	return t(value, FARMER_CATEGORIES.get(value))
+
 
 def js_str(x):
 	"""JavaScript ``String(number)`` for the values the prototypes printed raw."""

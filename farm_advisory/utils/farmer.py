@@ -270,8 +270,13 @@ def latest_farmer_category(customer, exclude=None):
 	filters = {"customer": customer, "farmer_category": ["is", "set"]}
 	if exclude:
 		filters["name"] = ["!=", exclude]
-	rows = frappe.get_all("Crop Consultation", filters=filters, fields=["farmer_category"],
-		order_by="visit_date desc, modified desc", limit=1)
+	rows = frappe.get_all(
+		"Crop Consultation",
+		filters=filters,
+		fields=["farmer_category"],
+		order_by="visit_date desc, modified desc",
+		limit=1,
+	)
 	return rows[0].farmer_category if rows else ""
 
 

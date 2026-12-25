@@ -7,7 +7,6 @@ import frappe
 from frappe import _
 
 from farm_advisory.agrismart_crop_consultancy.report import consultancy_report_utils as u
-
 from farm_advisory.utils import test_ranges
 
 COLUMNS = [
@@ -30,7 +29,7 @@ TONES = {"ok": "Normal", "warn": "Watch", "bad": "Action"}
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
-	fields = list(test_ranges.SOIL_FIELDS + test_ranges.WATER_FIELDS) + ["test_lab", "test_sample_date"]
+	fields = [*test_ranges.SOIL_FIELDS, *test_ranges.WATER_FIELDS, "test_lab", "test_sample_date"]
 	rows = []
 	for c in u.consultations(filters, extra_fields=fields):
 		for x in test_ranges.flags(c):

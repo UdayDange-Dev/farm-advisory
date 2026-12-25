@@ -37,7 +37,16 @@ def execute(filters=None):
 	rows = u.child_rows(
 		"Crop Consultation Problem",
 		parents,
-		["block_no", "problem_type", "crop_stage", "affected_part", "severity", "affected_pct", "evidence_count", "observation"],
+		[
+			"block_no",
+			"problem_type",
+			"crop_stage",
+			"affected_part",
+			"severity",
+			"affected_pct",
+			"evidence_count",
+			"observation",
+		],
 		cond,
 	)
 	crops = u.block_crops([r["consultation"] for r in rows])

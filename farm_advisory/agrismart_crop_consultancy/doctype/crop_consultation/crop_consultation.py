@@ -12,10 +12,21 @@ from farm_advisory.utils.farmer import FarmerMixin
 from farm_advisory.utils.i18n import lang_key
 
 # land documents on the form; photo / video files are checked row by row
-DOCUMENT_FIELDS = ("farm_map", "seven_twelve", "eight_a", "soil_test_report", "water_test_report", "other_document")
+DOCUMENT_FIELDS = (
+	"farm_map",
+	"seven_twelve",
+	"eight_a",
+	"soil_test_report",
+	"water_test_report",
+	"other_document",
+)
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".gif")
 VIDEO_EXT = (".mp4", ".webm", ".mov", ".m4v", ".3gp", ".mkv")
-PH_FIELDS = (("soil_t_ph", "Soil pH (lab)"), ("water_ph", "Water pH"), ("soil_ph", "Soil pH (satellite estimate)"))
+PH_FIELDS = (
+	("soil_t_ph", "Soil pH (lab)"),
+	("water_ph", "Water pH"),
+	("soil_ph", "Soil pH (satellite estimate)"),
+)
 PERCENT_FIELDS = (("soil_t_oc", "Organic carbon"), ("soil_t_caco3", "Free lime (CaCO₃)"))
 
 
@@ -47,7 +58,11 @@ class CropConsultation(FarmerMixin, Document):
 					)
 		visit = getdate(self.visit_date or today())
 		for b in self.get("crop_blocks") or []:
-			if b.crop_stage == "Planned (not yet planted)" and b.plantation_date and getdate(b.plantation_date) <= visit:
+			if (
+				b.crop_stage == "Planned (not yet planted)"
+				and b.plantation_date
+				and getdate(b.plantation_date) <= visit
+			):
 				frappe.throw(
 					_(
 						"Crop block {0} is marked Planned (not yet planted), but its planting date {1} "
@@ -91,18 +106,26 @@ class CropConsultation(FarmerMixin, Document):
 			m.media_type = m.media_type or "Photo"
 			if m.media_type == "Photo":
 				if not m.image:
-					frappe.throw(_("Photos & Video row {0}: attach the photo.").format(m.idx), title=_("Photo Missing"))
+					frappe.throw(
+						_("Photos & Video row {0}: attach the photo.").format(m.idx), title=_("Photo Missing")
+					)
 				if m.video:
 					frappe.throw(
-						_("Photos & Video row {0}: a photo row cannot also hold a video. Add the video as its own row.").format(m.idx)
+						_(
+							"Photos & Video row {0}: a photo row cannot also hold a video. Add the video as its own row."
+						).format(m.idx)
 					)
 				_check_ext(m.idx, m.image, IMAGE_EXT, _("a photo"))
 			else:
 				if not m.video:
-					frappe.throw(_("Photos & Video row {0}: attach the video.").format(m.idx), title=_("Video Missing"))
+					frappe.throw(
+						_("Photos & Video row {0}: attach the video.").format(m.idx), title=_("Video Missing")
+					)
 				if m.image:
 					frappe.throw(
-						_("Photos & Video row {0}: a video row cannot also hold a photo. Add the photo as its own row.").format(m.idx)
+						_(
+							"Photos & Video row {0}: a video row cannot also hold a photo. Add the photo as its own row."
+						).format(m.idx)
 					)
 				_check_ext(m.idx, m.video, VIDEO_EXT, _("a video"))
 			if not 0 <= cint(m.case_no) <= cases:
@@ -122,11 +145,16 @@ class CropConsultation(FarmerMixin, Document):
 		"""
 		found = [(_(self.meta.get_label(f)), self.get(f)) for f in DOCUMENT_FIELDS]
 		for m in self.get("photos") or []:
-			found += [(_("Photos & Video row {0}").format(m.idx), m.image), (_("Photos & Video row {0}").format(m.idx), m.video)]
+			found += [
+				(_("Photos & Video row {0}").format(m.idx), m.image),
+				(_("Photos & Video row {0}").format(m.idx), m.video),
+			]
 		for label, url in found:
 			if url and not url.startswith("/private/files/"):
 				frappe.throw(
-					_("{0}: farm documents, photos and videos must be uploaded as private files. Remove it and upload it again without ticking \"Public\".").format(label),
+					_(
+						'{0}: farm documents, photos and videos must be uploaded as private files. Remove it and upload it again without ticking "Public".'
+					).format(label),
 					title=_("Private File Required"),
 				)
 
@@ -167,6 +195,8 @@ def make_spray_schedule(source_name, target_doc=None):
 def _check_ext(idx, url, allowed, kind):
 	if not (url or "").lower().split("?")[0].endswith(allowed):
 		frappe.throw(
-			_("Photos & Video row {0}: {1} is not {2} ({3}).").format(idx, url.rsplit("/", 1)[-1], kind, ", ".join(allowed)),
+			_("Photos & Video row {0}: {1} is not {2} ({3}).").format(
+				idx, url.rsplit("/", 1)[-1], kind, ", ".join(allowed)
+			),
 			title=_("Wrong File Type"),
 		)

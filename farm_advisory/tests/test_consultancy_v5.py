@@ -91,9 +91,24 @@ class TestV5Schema(IntegrationTestCase):
 	def test_existing_fields_are_kept(self):
 		meta = frappe.get_meta(CC)
 		for f in (
-			"water_ph", "water_ec", "water_tds", "water_bicarbonate", "water_chloride", "water_sodium",
-			"filtration", "soil_n", "soil_ph", "satyukt_farm_id", "ndvi_readings", "spray_decision",
-			"irr_block_no", "irr_status", "agronomist", "reference_id", "status", "next_visit",
+			"water_ph",
+			"water_ec",
+			"water_tds",
+			"water_bicarbonate",
+			"water_chloride",
+			"water_sodium",
+			"filtration",
+			"soil_n",
+			"soil_ph",
+			"satyukt_farm_id",
+			"ndvi_readings",
+			"spray_decision",
+			"irr_block_no",
+			"irr_status",
+			"agronomist",
+			"reference_id",
+			"status",
+			"next_visit",
 		):
 			self.assertTrue(meta.has_field(f), f)
 		self.assertTrue(frappe.get_meta("Crop Consultation Pump").has_field("discharge_lpm"))
@@ -101,9 +116,7 @@ class TestV5Schema(IntegrationTestCase):
 
 	def test_new_record_gets_the_v5_precaution_defaults(self):
 		doc = _consultation(self.customer).insert()
-		self.assertEqual(
-			[doc.get(f) for f in patch.ALL_PRECAUTIONS], [1, 1, 1, 1, 0, 0, 0]
-		)
+		self.assertEqual([doc.get(f) for f in patch.ALL_PRECAUTIONS], [1, 1, 1, 1, 0, 0, 0])
 
 	def test_pump_discharge_units_and_counters(self):
 		doc = _consultation(
@@ -128,7 +141,14 @@ class TestV5Schema(IntegrationTestCase):
 	def test_photo_rows_take_video_and_case_link(self):
 		doc = _consultation(
 			self.customer,
-			photos=[{"media_type": "Video", "video": "/private/files/leaf.webm", "case_no": 1, "plant_part": "Leaf"}],
+			photos=[
+				{
+					"media_type": "Video",
+					"video": "/private/files/leaf.webm",
+					"case_no": 1,
+					"plant_part": "Leaf",
+				}
+			],
 		).insert()
 		row = doc.photos[0]
 		self.assertEqual((row.media_type, row.case_no, row.include_in_print), ("Video", 1, 1))
@@ -146,15 +166,27 @@ class TestFarmAgronomistRole(IntegrationTestCase):
 	def test_role_reaches_what_a_consultation_links_to(self):
 		frappe.set_user(AGRONOMIST_USER)
 		for doctype, right in (
-			(CC, "read"), (CC, "write"), (CC, "create"), (CC, "print"),
-			("Farm Crop", "read"), ("Farm Village", "read"), ("Spray Product", "read"),
-			("Farm Advisory Settings", "read"), ("Customer", "read"), ("Address", "read"), ("Branch", "read"),
+			(CC, "read"),
+			(CC, "write"),
+			(CC, "create"),
+			(CC, "print"),
+			("Farm Crop", "read"),
+			("Farm Village", "read"),
+			("Spray Product", "read"),
+			("Farm Advisory Settings", "read"),
+			("Customer", "read"),
+			("Address", "read"),
+			("Branch", "read"),
 			("Spray Schedule", "create"),
 		):
 			self.assertTrue(frappe.has_permission(doctype, right), f"{doctype} {right}")
 		for doctype, right in (
-			(CC, "delete"), ("Farm Crop", "create"), ("Farm Crop", "write"), ("Customer", "write"),
-			("Customer", "create"), ("Basal Dose Recommendation", "read"),
+			(CC, "delete"),
+			("Farm Crop", "create"),
+			("Farm Crop", "write"),
+			("Customer", "write"),
+			("Customer", "create"),
+			("Basal Dose Recommendation", "read"),
 		):
 			self.assertFalse(frappe.has_permission(doctype, right), f"{doctype} {right}")
 
@@ -176,12 +208,16 @@ class TestV5DataPatch(IntegrationTestCase):
 			pumps=[{"pump_hp": "5 HP"}],
 		)
 		doc.prescription_items[0].timing = "Morning"
-		doc.append("prescription_items", {"product": "Calcium nitrate", "timing": "Evening", "remarks": "Drip"})
+		doc.append(
+			"prescription_items", {"product": "Calcium nitrate", "timing": "Evening", "remarks": "Drip"}
+		)
 		doc.append("prescription_items", {"product": "Neem based bio-input"})
 		doc.insert()
 		self.name = doc.name
 		# make the rows look pre-v5: free-text timing, discharge typed only in LPM, no precautions
-		frappe.db.set_value("Crop Consultation Pump", doc.pumps[0].name, {"discharge": 0, "discharge_lpm": 150})
+		frappe.db.set_value(
+			"Crop Consultation Pump", doc.pumps[0].name, {"discharge": 0, "discharge_lpm": 150}
+		)
 		rows = doc.prescription_items
 		frappe.db.set_value("Crop Consultation Prescription", rows[1].name, "timing", "evening")
 		frappe.db.set_value("Crop Consultation Prescription", rows[2].name, "timing", "after rain")
@@ -199,7 +235,13 @@ class TestV5DataPatch(IntegrationTestCase):
 		doc = frappe.get_doc(CC, self.name)
 		return {
 			"pump": [(p.discharge, p.discharge_unit, p.discharge_lpm) for p in doc.pumps],
-			"filters": [doc.filter_sand, doc.filter_screen, doc.filter_disc, doc.filter_hydrocyclone, doc.filtration],
+			"filters": [
+				doc.filter_sand,
+				doc.filter_screen,
+				doc.filter_disc,
+				doc.filter_hydrocyclone,
+				doc.filtration,
+			],
 			"timing": [(p.timing or "", p.remarks or "") for p in doc.prescription_items],
 			"prec": [doc.get(f) for f in patch.ALL_PRECAUTIONS],
 			"counters": doc.crop_block_count,
@@ -228,15 +270,32 @@ class TestV5DataPatch(IntegrationTestCase):
 # =========================================================================== #
 # Phase 2: engine
 # =========================================================================== #
-from farm_advisory import api  # noqa: E402
-from farm_advisory.utils import consultation_calc as cc  # noqa: E402
-from farm_advisory.utils import test_ranges as tr  # noqa: E402
+from farm_advisory import api
+from farm_advisory.utils import consultation_calc as cc
+from farm_advisory.utils import test_ranges as tr
 
 # the v5 "Load demo data" record; expected results are v5's own (scratchpad parity check)
-V5_SOIL = {"soil_t_ph": 8.2, "soil_t_ec": 0.6, "soil_t_oc": 0.42, "soil_t_n": 250, "soil_t_p": 18,
-           "soil_t_k": 320, "soil_t_zn": 0.5, "soil_t_fe": 3.8, "soil_t_caco3": 12}
-V5_WATER = {"water_ph": 7.9, "water_ec": 1.1, "water_tds": 700, "water_sar": 2.4, "water_rsc": 1.8,
-            "water_bicarbonate": 320, "water_iron": 0.4, "water_hardness": 260}
+V5_SOIL = {
+	"soil_t_ph": 8.2,
+	"soil_t_ec": 0.6,
+	"soil_t_oc": 0.42,
+	"soil_t_n": 250,
+	"soil_t_p": 18,
+	"soil_t_k": 320,
+	"soil_t_zn": 0.5,
+	"soil_t_fe": 3.8,
+	"soil_t_caco3": 12,
+}
+V5_WATER = {
+	"water_ph": 7.9,
+	"water_ec": 1.1,
+	"water_tds": 700,
+	"water_sar": 2.4,
+	"water_rsc": 1.8,
+	"water_bicarbonate": 320,
+	"water_iron": 0.4,
+	"water_hardness": 260,
+}
 
 
 class _Doc(dict):
@@ -287,8 +346,13 @@ class TestTestRanges(UnitTestCase):
 		self.assertEqual(tr.counts(doc), {"ok": 7, "warn": 5, "bad": 5})
 		self.assertEqual(
 			[en.split(":")[0] for en, _ in tr.advice(doc)],
-			["Alkaline / calcareous soil", "Bicarbonate / RSC elevated", "Iron / hardness",
-			 "Low organic carbon", "N is low"],
+			[
+				"Alkaline / calcareous soil",
+				"Bicarbonate / RSC elevated",
+				"Iron / hardness",
+				"Low organic carbon",
+				"N is low",
+			],
 		)
 		self.assertTrue(all(mr for _, mr in tr.advice(doc)))  # every line has Marathi
 
@@ -296,14 +360,23 @@ class TestTestRanges(UnitTestCase):
 		doc = _Doc(**V5_SOIL)
 		html = tr.table_html(doc, "soil", "mr")
 		self.assertIn("मातीचा pH", html)
-		self.assertIn('fa-cc-chip bad', html)
+		self.assertIn("fa-cc-chip bad", html)
 		self.assertIn("ICAR", html)
 		self.assertIn("No values entered", tr.summary_html(_Doc(), "en"))
 
 
 class TestBlockV5(UnitTestCase):
 	def _block(self, **kw):
-		b = frappe._dict({"area": 3, "area_unit": "Acre", "row_spacing": 4.5, "plant_spacing": 2, "spacing_unit": "Metre", **kw})
+		b = frappe._dict(
+			{
+				"area": 3,
+				"area_unit": "Acre",
+				"row_spacing": 4.5,
+				"plant_spacing": 2,
+				"spacing_unit": "Metre",
+				**kw,
+			}
+		)
 		cc.block_calc(b, "2026-11-10")
 		return b
 
@@ -311,13 +384,19 @@ class TestBlockV5(UnitTestCase):
 		b = self._block()
 		self.assertEqual(b.plants_per_acre, 450)  # 4046.856 / 9 = 449.65
 		self.assertEqual(b.plant_count, 1349)  # D3: exact, not 450 × 3 = 1350
-		self.assertEqual(self._block(row_spacing=12, plant_spacing=9, spacing_unit="Feet").plants_per_acre, 403)
+		self.assertEqual(
+			self._block(row_spacing=12, plant_spacing=9, spacing_unit="Feet").plants_per_acre, 403
+		)
 		self.assertEqual(self._block(row_spacing=0).plants_per_acre, 0)
 
 	def test_plant_age_entered_directly(self):
-		b = self._block(age_mode="Enter directly", age_value=5, age_unit="Years", plantation_date="2026-01-01")
+		b = self._block(
+			age_mode="Enter directly", age_value=5, age_unit="Years", plantation_date="2026-01-01"
+		)
 		self.assertEqual(b.plant_age, "5 Years")  # the planting date is ignored
-		self.assertEqual(self._block(age_mode="Enter directly", age_value=18, age_unit="Months").plant_age, "18 Months")
+		self.assertEqual(
+			self._block(age_mode="Enter directly", age_value=18, age_unit="Months").plant_age, "18 Months"
+		)
 		self.assertEqual(self._block(age_mode="Enter directly").plant_age, "")
 		self.assertIn("days", self._block(plantation_date="2026-01-01").plant_age)
 
@@ -326,7 +405,10 @@ class TestBlockV5(UnitTestCase):
 		self.assertEqual(b.crop_stage, cc.PLANNED)
 		self.assertEqual(b.plant_age, "Not planted yet – planting in 45 days (on 25-12-2026)")
 		self.assertEqual(b.plant_count, 1349)  # planned plants still counted for the nursery order
-		self.assertEqual(self._block(plantation_date="2026-11-11").plant_age, "Not planted yet – planting in 1 day (on 11-11-2026)")
+		self.assertEqual(
+			self._block(plantation_date="2026-11-11").plant_age,
+			"Not planted yet – planting in 1 day (on 11-11-2026)",
+		)
 		# a typed stage is kept; no date yet
 		b = self._block(crop_stage=cc.PLANNED, age_mode="Enter directly", age_value=2, age_unit="Years")
 		self.assertEqual((b.age_mode, b.plant_age), ("From planting date", "Not planted yet"))
@@ -346,14 +428,23 @@ class TestConsultationV5Engine(IntegrationTestCase):
 		self.customer = _customer()
 
 	def test_planned_block_saves_and_rejects_past_date(self):
-		block = {"crop": "Pomegranate", "plantation_date": "2027-01-15", "area": 1, "area_unit": "Acre",
-			"row_spacing": 12, "plant_spacing": 9, "spacing_unit": "Feet"}
+		block = {
+			"crop": "Pomegranate",
+			"plantation_date": "2027-01-15",
+			"area": 1,
+			"area_unit": "Acre",
+			"row_spacing": 12,
+			"plant_spacing": 9,
+			"spacing_unit": "Feet",
+		}
 		doc = _consultation(self.customer, crop_blocks=[block]).insert()
 		b = doc.crop_blocks[0]
 		self.assertEqual(b.crop_stage, cc.PLANNED)
 		self.assertIn("planting in 66 days", b.plant_age)
 		self.assertEqual(b.plant_count, 403)
-		bad = _consultation(self.customer, crop_blocks=[dict(block, crop_stage=cc.PLANNED, plantation_date="2026-11-01")])
+		bad = _consultation(
+			self.customer, crop_blocks=[dict(block, crop_stage=cc.PLANNED, plantation_date="2026-11-01")]
+		)
 		with self.assertRaisesRegex(frappe.ValidationError, "not after the visit date"):
 			bad.insert()
 
@@ -417,14 +508,13 @@ class TestConsultationV5Engine(IntegrationTestCase):
 		_consultation(self.customer, water_rsc=-1.5).insert()  # RSC may be negative
 
 
-
 # =========================================================================== #
 # Phase 3: prescription workflow
 # =========================================================================== #
-from farm_advisory.agrismart_crop_consultancy.doctype.crop_consultation import (  # noqa: E402
+from farm_advisory.agrismart_crop_consultancy.doctype.crop_consultation import (
 	crop_consultation as cc_module,
 )
-from farm_advisory.utils import consultation_workflow as wf  # noqa: E402
+from farm_advisory.utils import consultation_workflow as wf
 
 ADVISOR_USER = "fa-advisor@example.com"
 
@@ -462,13 +552,17 @@ class TestPrescriptionWorkflow(IntegrationTestCase):
 
 	def test_advisor_cannot_approve_but_agronomist_can(self):
 		doc = self._as(ADVISOR_USER, lambda: _ready(self.customer).insert())
-		self.assertRaises(frappe.PermissionError, self._as, ADVISOR_USER, frappe.get_doc(CC, doc.name).approve_prescription)
+		self.assertRaises(
+			frappe.PermissionError, self._as, ADVISOR_USER, frappe.get_doc(CC, doc.name).approve_prescription
+		)
 		self._as(AGRONOMIST_USER, frappe.get_doc(CC, doc.name).approve_prescription)
 		doc.reload()
 		self.assertEqual((doc.status, doc.approved_by), ("Agronomist Approved", AGRONOMIST_USER))
 		self.assertTrue(doc.approved_on)
 		self.assertEqual(doc.agronomist, frappe.utils.get_fullname(AGRONOMIST_USER))
-		comments = frappe.get_all("Comment", {"reference_name": doc.name, "comment_type": "Info"}, pluck="content")
+		comments = frappe.get_all(
+			"Comment", {"reference_name": doc.name, "comment_type": "Info"}, pluck="content"
+		)
 		self.assertTrue(any("approved by" in c for c in comments))
 
 	def test_self_approval_is_allowed_and_recorded(self):
@@ -478,7 +572,9 @@ class TestPrescriptionWorkflow(IntegrationTestCase):
 		self.assertEqual((doc.owner, doc.approved_by), (AGRONOMIST_USER, AGRONOMIST_USER))
 
 	def test_approval_gate_lists_what_is_missing(self):
-		doc = _consultation(self.customer, mobile_no="", prescription_items=[]).insert()  # no test, no linked photo
+		doc = _consultation(
+			self.customer, mobile_no="", prescription_items=[]
+		).insert()  # no test, no linked photo
 		gaps = [en for en, _mr in wf.approval_gaps(doc)]
 		self.assertEqual(len(gaps), 3)
 		self.assertTrue(gaps[0].startswith("Farmer"))
@@ -488,7 +584,9 @@ class TestPrescriptionWorkflow(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value(CC, doc.name, "status"), "Draft")
 		# a linked photo is evidence too; a note is enough instead of a product
 		doc = _consultation(
-			self.customer, prescription_items=[], agronomic_notes="Stabilise irrigation; no spray needed.",
+			self.customer,
+			prescription_items=[],
+			agronomic_notes="Stabilise irrigation; no spray needed.",
 			photos=[{"media_type": "Photo", "image": PHOTO, "case_no": 1}],
 		).insert()
 		self.assertEqual(doc.get_approval_gaps(), [])
@@ -503,12 +601,16 @@ class TestPrescriptionWorkflow(IntegrationTestCase):
 		self.assertEqual(doc.status, "Issued to Farmer")
 		self.assertTrue(doc.issued_by and doc.issued_on)
 		self.assertRaisesRegex(frappe.ValidationError, "reason", doc.revert_to_draft, "  ")
-		self.assertRaises(frappe.PermissionError, self._as, ADVISOR_USER, frappe.get_doc(CC, doc.name).revert_to_draft, "x")
+		self.assertRaises(
+			frappe.PermissionError, self._as, ADVISOR_USER, frappe.get_doc(CC, doc.name).revert_to_draft, "x"
+		)
 		doc.revert_to_draft("Farmer reported new symptoms")
 		doc.reload()
 		self.assertEqual(doc.status, "Draft")
 		self.assertFalse(doc.approved_by or doc.approved_on or doc.issued_by or doc.issued_on)
-		comments = frappe.get_all("Comment", {"reference_name": doc.name, "comment_type": "Info"}, pluck="content")
+		comments = frappe.get_all(
+			"Comment", {"reference_name": doc.name, "comment_type": "Info"}, pluck="content"
+		)
 		self.assertTrue(any("new symptoms" in c for c in comments))
 		doc.prescription_items[0].dose = 2  # editable again
 		doc.save()
@@ -539,7 +641,10 @@ class TestPrescriptionWorkflow(IntegrationTestCase):
 			frappe.flags.args = None
 		self.assertEqual(ss.doctype, "Spray Schedule")
 		self.assertTrue(ss.is_new())
-		self.assertEqual((ss.customer, ss.crop, ss.area, ss.area_unit, ss.crop_consultation), (self.customer, "Mango", 40, "Guntha", doc.name))
+		self.assertEqual(
+			(ss.customer, ss.crop, ss.area, ss.area_unit, ss.crop_consultation),
+			(self.customer, "Mango", 40, "Guntha", doc.name),
+		)
 		ss.insert()
 		self.assertEqual(ss.farmer_name, "Ramesh Patil")
 		self.assertEqual(frappe.db.get_value("Spray Schedule", ss.name, "crop_consultation"), doc.name)
@@ -550,9 +655,16 @@ class TestPrescriptionWorkflow(IntegrationTestCase):
 				frappe.get_doc({"doctype": "Spray Product", "product_name": name, "category": category,
 					"default_dose_unit": "ml / L", "is_active": 1}).insert()  # fmt: skip
 		doc = _ready(
-			self.customer, next_visit="2026-11-17",
+			self.customer,
+			next_visit="2026-11-17",
 			prescription_items=[
-				{"product": "FA Test Boron", "dose": 1.5, "dose_unit": "gm", "per": "1 L water", "method": "Spray"},
+				{
+					"product": "FA Test Boron",
+					"dose": 1.5,
+					"dose_unit": "gm",
+					"per": "1 L water",
+					"method": "Spray",
+				},
 				{"product": "fa test neem", "dose": 200, "dose_unit": "ml", "per": "acre", "method": "Spray"},
 				{"product": "Unknown tonic", "dose": 2, "dose_unit": "ml", "per": "1 L", "method": "Spray"},
 			],
@@ -565,10 +677,13 @@ class TestPrescriptionWorkflow(IntegrationTestCase):
 			frappe.flags.args = None
 		self.assertEqual([(s.spray_no, str(s.spray_date)) for s in ss.sprays], [(1, "2026-11-17")])
 		got = [(p.product, p.category, p.dose, p.dose_unit) for p in ss.products]
-		self.assertEqual(got, [
-			("FA Test Boron", "Fungicides", 1.5, "gm / L"),  # per litre: dose carried
-			("FA Test Neem", "Biopesticides", None, "ml / L"),  # per acre: dose set in Spray Schedule
-		])
+		self.assertEqual(
+			got,
+			[
+				("FA Test Boron", "Fungicides", 1.5, "gm / L"),  # per litre: dose carried
+				("FA Test Neem", "Biopesticides", None, "ml / L"),  # per acre: dose set in Spray Schedule
+			],
+		)
 		self.assertIn("Unknown tonic", str(frappe.local.message_log))  # told what to pick by hand
 		ss.insert()  # a valid Spray Schedule
 		self.assertEqual(len(ss.products), 2)
@@ -593,7 +708,9 @@ class TestPrescriptionWorkflow(IntegrationTestCase):
 		self.assertEqual(str(mine[ss.name].next_spray), "2099-01-05")
 		from farm_advisory.utils import consultation_outputs as outputs
 
-		self.assertEqual([r["name"] for r in outputs.linked_spray_rows(doc, "en")], [ss.name])  # print: this visit only
+		self.assertEqual(
+			[r["name"] for r in outputs.linked_spray_rows(doc, "en")], [ss.name]
+		)  # print: this visit only
 		frappe.set_user(ADVISOR_USER)
 		try:
 			self.assertTrue(api.get_consultation_spray_schedules(doc.name)["allowed"])
@@ -641,12 +758,12 @@ class TestV5FormData(IntegrationTestCase):
 # --------------------------------------------------------------------------- #
 # Phase 5: prints, WhatsApp text, reports, dashboard, demo data
 # --------------------------------------------------------------------------- #
-import json  # noqa: E402
-from unittest.mock import patch as mock_patch  # noqa: E402
+import json
+from unittest.mock import patch as mock_patch
 
-from farm_advisory.utils import consultation_outputs as outputs  # noqa: E402
-from farm_advisory.utils import report as report_ctx  # noqa: E402
-from farm_advisory.utils import share  # noqa: E402
+from farm_advisory.utils import consultation_outputs as outputs
+from farm_advisory.utils import report as report_ctx
+from farm_advisory.utils import share
 
 V5_TESTS = dict(
 	soil_t_ph=8.2, soil_t_ec=0.6, soil_t_oc=0.42, soil_t_n=250, soil_t_p=18, soil_t_k=320, soil_t_zn=0.5,
@@ -686,7 +803,9 @@ class TestV5Outputs(IntegrationTestCase):
 		self.assertIn("Plant age:", text)
 		self.assertIn("*Test findings:*", text)
 		self.assertIn("• Soil Organic carbon 0.42: Low (deficit)", text)
-		self.assertNotIn("Soil EC", text.split("*Test findings:*")[1].split("*Action")[0])  # normal values left out
+		self.assertNotIn(
+			"Soil EC", text.split("*Test findings:*")[1].split("*Action")[0]
+		)  # normal values left out
 		self.assertIn("*Spray precautions:*\n• Adjust spray-water pH", text)
 
 	def test_main_print_has_tests_precautions_spray_and_signoff(self):
@@ -702,18 +821,32 @@ class TestV5Outputs(IntegrationTestCase):
 		d = self.doc(
 			report_language="English",
 			photos=[
-				{"media_type": "Photo", "image": "/private/files/p5-own.png", "plant_part": "Leaf", "case_no": 1},
+				{
+					"media_type": "Photo",
+					"image": "/private/files/p5-own.png",
+					"plant_part": "Leaf",
+					"case_no": 1,
+				},
 				{"media_type": "Photo", "image": "/private/files/p5-skip.png", "include_in_print": 0},
-				{"media_type": "Photo", "image": "/private/files/p5-other.png"},  # File belongs to another record
+				{
+					"media_type": "Photo",
+					"image": "/private/files/p5-other.png",
+				},  # File belongs to another record
 				{"media_type": "Video", "video": "/private/files/p5.webm"},
 			],
 		)
 		for url, owner in (("/private/files/p5-own.png", d.name), ("/private/files/p5-skip.png", d.name),
 				("/private/files/p5-other.png", "CCV-OTHER")):  # fmt: skip
-			frappe.get_doc({
-				"doctype": "File", "file_name": url.rsplit("/", 1)[1], "file_url": url, "is_private": 1,
-				"attached_to_doctype": CC, "attached_to_name": owner,
-			}).db_insert()  # rows only; rolled back with the test
+			frappe.get_doc(
+				{
+					"doctype": "File",
+					"file_name": url.rsplit("/", 1)[1],
+					"file_url": url,
+					"is_private": 1,
+					"attached_to_doctype": CC,
+					"attached_to_name": owner,
+				}
+			).db_insert()  # rows only; rolled back with the test
 		with mock_patch("frappe.core.doctype.file.file.File.get_content", return_value=b"\x89PNGfake"):
 			photos = outputs.photo_sheet(d, "en")
 			html = frappe.get_print(CC, d.name, "Crop Consultation Photo Sheet")
@@ -721,7 +854,9 @@ class TestV5Outputs(IntegrationTestCase):
 		self.assertTrue(photos[0]["src"].startswith("data:image/png;base64,"))
 		self.assertEqual((photos[0]["tag"], photos[0]["case"]), ("Leaf", 1))
 		self.assertEqual(html.count("data:image/png;base64,"), 1)
-		empty = frappe.get_print(CC, self.doc(report_language="English").name, "Crop Consultation Photo Sheet")
+		empty = frappe.get_print(
+			CC, self.doc(report_language="English").name, "Crop Consultation Photo Sheet"
+		)
 		self.assertIn("No photos selected for print.", empty)
 
 
@@ -730,7 +865,8 @@ class TestV5Reports(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		self.customer = _customer()
 		self.d = _consultation(
-			self.customer, **V5_TESTS,
+			self.customer,
+			**V5_TESTS,
 			photos=[{"media_type": "Photo", "image": PHOTO, "case_no": 1}],
 		).insert()
 		self.f = {"from_date": "2026-11-01", "to_date": "2026-11-30", "customer": self.customer}
@@ -773,9 +909,14 @@ class TestV5Reports(IntegrationTestCase):
 
 class TestV5DashboardAndDemo(IntegrationTestCase):
 	def test_number_cards_sum_the_visit_counters(self):
-		for name, field in (("Consultation Crop Blocks", "crop_block_count"), ("Consultation Diagnosis Cases", "problem_count")):
+		for name, field in (
+			("Consultation Crop Blocks", "crop_block_count"),
+			("Consultation Diagnosis Cases", "problem_count"),
+		):
 			card = frappe.get_doc("Number Card", name)
-			self.assertEqual((card.document_type, card.function, card.aggregate_function_based_on), (CC, "Sum", field))
+			self.assertEqual(
+				(card.document_type, card.function, card.aggregate_function_based_on), (CC, "Sum", field)
+			)
 		card = frappe.get_doc("Number Card", "Visit Spray Schedules")
 		self.assertEqual((card.document_type, card.function), ("Spray Schedule", "Count"))
 		self.assertIn("crop_consultation", card.filters_json)
@@ -926,7 +1067,10 @@ class TestFinancialYearSeries(IntegrationTestCase):
 		# put the site settings back whatever happens
 		saved = frappe.get_all(
 			"Property Setter",
-			filters={"field_name": "naming_series", "doc_type": ["in", ["Spray Schedule", "Basal Dose Recommendation"]]},
+			filters={
+				"field_name": "naming_series",
+				"doc_type": ["in", ["Spray Schedule", "Basal Dose Recommendation"]],
+			},
 			fields=["name", "value"],
 		)
 
@@ -962,7 +1106,9 @@ class TestSprayPrintHeader(IntegrationTestCase):
 	def test_header_farmer_and_signatures(self):
 		from farm_advisory.tests.test_integration import _spray
 
-		branch = frappe.db.get_value("Branch", {"fa_address": ["is", "set"]}, ["name", "fa_address"], as_dict=True)
+		branch = frappe.db.get_value(
+			"Branch", {"fa_address": ["is", "set"]}, ["name", "fa_address"], as_dict=True
+		)
 		doc = _spray(self.customer, report_language="English", posting_date="2026-12-21",
 			branch=branch.name if branch else None).insert()  # fmt: skip
 		self.assertEqual(doc.recommended_by, "Administrator")
@@ -973,7 +1119,14 @@ class TestSprayPrintHeader(IntegrationTestCase):
 		if branch:
 			self.assertIn(frappe.utils.escape_html(branch.fa_address.splitlines()[0].strip()), head)
 		farmer = html[html.index("Farmer details") : html.index("plot details")]
-		for text in ("Farmer name", "Ramesh Patil", "Mobile", "Address", "Recommended by", doc.recommended_by_name):
+		for text in (
+			"Farmer name",
+			"Ramesh Patil",
+			"Mobile",
+			"Address",
+			"Recommended by",
+			doc.recommended_by_name,
+		):
 			self.assertIn(text, farmer)
 		self.assertNotIn("WhatsApp", farmer)
 		self.assertIn("Farmer signature", html)
@@ -986,7 +1139,7 @@ class TestSprayPrintHeader(IntegrationTestCase):
 			self.assertIn(text, html)
 
 
-from farm_advisory.utils.farmer import farmer_category_by_r, get_farmer_details  # noqa: E402
+from farm_advisory.utils.farmer import farmer_category_by_r, get_farmer_details
 
 
 class TestFarmerCategoryRule(UnitTestCase):
@@ -1006,27 +1159,45 @@ class TestFarmerCategory(IntegrationTestCase):
 		self.customer = _customer()
 
 	def test_worked_out_from_total_area_in_any_unit(self):
-		cases = [(2, "Acre", "Small"), (3, "Acre", "Marginal"), (5, "Acre", "Large"),
-			(40, "Guntha", "Small"), (1.5, "Hectare", "Marginal"), (2.5, "Hectare", "Large")]
+		cases = [
+			(2, "Acre", "Small"),
+			(3, "Acre", "Marginal"),
+			(5, "Acre", "Large"),
+			(40, "Guntha", "Small"),
+			(1.5, "Hectare", "Marginal"),
+			(2.5, "Hectare", "Large"),
+		]
 		for area, unit, expected in cases:
-			doc = _consultation(self.customer, total_area=area, farm_area_unit=unit, irrigated_area=area, non_irrigated_area=0)
+			doc = _consultation(
+				self.customer, total_area=area, farm_area_unit=unit, irrigated_area=area, non_irrigated_area=0
+			)
 			doc.insert()
 			self.assertEqual(doc.farmer_category, expected, (area, unit, doc.land_r))
 		self.assertAlmostEqual(doc.land_r, 250, places=6)  # 2.5 ha = 250 R
 
 	def test_manual_category_is_kept(self):
-		doc = _consultation(self.customer, total_area=5, farmer_category="Small", farmer_category_manual=1).insert()
+		doc = _consultation(
+			self.customer, total_area=5, farmer_category="Small", farmer_category_manual=1
+		).insert()
 		self.assertEqual(doc.farmer_category, "Small")
 		doc.farmer_category_manual = 0
 		doc.save()
 		self.assertEqual(doc.farmer_category, "Large")
 
 	def test_spray_schedule_and_basal_take_the_latest_consultation(self):
-		_consultation(self.customer, total_area=3, irrigated_area=3, non_irrigated_area=0).insert()  # 1.21 ha → Marginal
+		_consultation(
+			self.customer, total_area=3, irrigated_area=3, non_irrigated_area=0
+		).insert()  # 1.21 ha → Marginal
 		self.assertEqual(get_farmer_details(self.customer, "Spray Schedule")["farmer_category"], "Marginal")
 		self.assertNotIn("farmer_category", get_farmer_details(self.customer, "Crop Consultation"))
-		sps = frappe.get_doc({"doctype": "Spray Schedule", "customer": self.customer, "first_name": "Ramesh",
-			"mobile_no": "9876543210"})
+		sps = frappe.get_doc(
+			{
+				"doctype": "Spray Schedule",
+				"customer": self.customer,
+				"first_name": "Ramesh",
+				"mobile_no": "9876543210",
+			}
+		)
 		sps.set_print_defaults()
 		self.assertEqual(sps.farmer_category, "Marginal")
 
