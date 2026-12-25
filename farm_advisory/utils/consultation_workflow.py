@@ -158,9 +158,20 @@ def _transition(doc, status, values, comment):
 	return doc
 
 
+def _load_workflow_state(doc):
+	"""Status and approval fields as saved: never taken from the request body."""
+	if doc.is_new() or not frappe.db.exists(doc.doctype, doc.name):
+		doc.update({f: None for f in WORKFLOW_FIELDS - {"agronomist"}})
+		doc.status = DRAFT
+		return
+	doc.update(frappe.db.get_value(doc.doctype, doc.name, sorted(WORKFLOW_FIELDS), as_dict=True))
+	doc.status = doc.status or DRAFT
+
+
 def approve(doc):
 	_require_approver(_("approve"))
 	doc.check_permission("write")
+	_load_workflow_state(doc)
 	if doc.status != DRAFT:
 		frappe.throw(_("Only a Draft prescription can be approved (this one is {0}).").format(_(doc.status)))
 	gaps = approval_gaps(doc)
@@ -184,6 +195,7 @@ def approve(doc):
 def issue(doc):
 	_require_approver(_("issue"))
 	doc.check_permission("write")
+	_load_workflow_state(doc)
 	if doc.status != APPROVED:
 		frappe.throw(_("Only an approved prescription can be issued to the farmer."))
 	user = frappe.session.user
@@ -198,6 +210,7 @@ def issue(doc):
 def revert(doc, reason):
 	_require_approver(_("revert"))
 	doc.check_permission("write")
+	_load_workflow_state(doc)
 	reason = (reason or "").strip()
 	if doc.status not in LOCKED_STATUSES:
 		frappe.throw(_("The prescription is already a Draft."))

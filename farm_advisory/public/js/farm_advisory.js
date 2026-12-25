@@ -131,7 +131,8 @@ frappe.provide("farm_advisory");
 		});
 	};
 
-	farm_advisory.lang_key = (v) => ({ English: "en", Marathi: "mr" }[v] || "en");
+	farm_advisory.lang_key = (v) =>
+		({ English: "en", Marathi: "mr", "English + Marathi": "both" }[v] || "en");
 
 	// ── farmer = ERPNext Customer ─────────────────────────────────────
 	// Address fields are set even when empty: a newly chosen farmer must not

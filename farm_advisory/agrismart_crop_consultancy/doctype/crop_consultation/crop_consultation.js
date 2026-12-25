@@ -521,12 +521,14 @@ const cc_handlers = {
 
 	refresh(frm) {
 		cc_style();
+		cc_snapshot_cases(frm);
 		frm.trigger("apply_language");
 		cc_gps_map(frm);
 		cc_recalc(frm);
 
 		frm.add_custom_button(__("Capture GPS"), () => cc_capture_gps(frm));
-		if (frm.is_new()) frm.add_custom_button(__("Load Demo Data"), () => cc_load_demo(frm));
+		if (frm.is_new() && frappe.user.has_role("System Manager"))
+			frm.add_custom_button(__("Load Demo Data"), () => cc_load_demo(frm));
 		if (!frm.doc.customer) {
 			frm.add_custom_button(__("Create Customer"), () => farm_advisory.create_customer(frm));
 		}
@@ -630,18 +632,27 @@ const cc_handlers = {
 		}
 	},
 	farmer_category_manual: cc_recalc,
-	crop_blocks_remove: cc_recalc,
-	landholders_remove: cc_recalc,
-	problems_remove: cc_recalc,
-	photos_remove: cc_recalc,
-	ndvi_readings_remove: cc_recalc,
-	photos_add: cc_recalc,
-	pumps_remove: cc_recalc,
 };
 CC_RECALC_FIELDS.forEach((f) => {
 	if (!cc_handlers[f]) cc_handlers[f] = cc_recalc;
 });
 frappe.ui.form.on("Crop Consultation", cc_handlers);
+
+// Table add / remove / move events are raised on the child DocType, not on the parent form.
+const cc_case_moved = (frm) => {
+	cc_remap_cases(frm);
+	cc_recalc(frm);
+};
+frappe.ui.form.on("Crop Consultation Problem", {
+	problems_add: cc_snapshot_cases,
+	problems_remove: cc_case_moved,
+	problems_move: cc_case_moved,
+});
+frappe.ui.form.on("Crop Consultation Block", { crop_blocks_remove: cc_recalc });
+frappe.ui.form.on("Crop Consultation Landholder", { landholders_remove: cc_recalc });
+frappe.ui.form.on("Crop Consultation Photo", { photos_add: cc_recalc, photos_remove: cc_recalc });
+frappe.ui.form.on("Crop Consultation NDVI", { ndvi_readings_remove: cc_recalc });
+frappe.ui.form.on("Crop Consultation Pump", { pumps_remove: cc_recalc });
 
 frappe.ui.form.on("Crop Consultation Block", {
 	crop(frm, cdt, cdn) {
@@ -775,7 +786,7 @@ Object.assign(CC_LABELS.problems, {
 	evidence_count: "पुरावा (फोटो / व्हिडिओ)",
 	diagnosis_note: "निदान / तज्ज्ञ निष्कर्ष",
 });
-Object.assign(CC_LABELS, {
+Object.assign(CC_LABELS.parent, {
 	land_r: "एकूण क्षेत्र (आर)",
 	farmer_category: "शेतकरी वर्ग",
 	farmer_category_manual: "शेतकरी वर्ग स्वतः निवडला",
@@ -1108,7 +1119,13 @@ async function cc_open_camera(frm) {
 				: `<span class="fa-cc-chip">🎥 ${cc_e(url.split("/").pop())}</span>`
 		);
 	};
-	const addRow = async (blob, kind, ext) => {
+	cam.pending = [];
+	const addRow = (blob, kind, ext) => {
+		const p = uploadRow(blob, kind, ext);
+		cam.pending.push(p.catch(() => {}));
+		return p;
+	};
+	const uploadRow = async (blob, kind, ext) => {
 		const v = d.get_values(true) || {};
 		const stamp = frappe.datetime.now_datetime().replace(/[-: ]/g, "");
 		const url = await cc_upload(
@@ -1175,6 +1192,7 @@ async function cc_open_camera(frm) {
 			cam.rec.ondataavailable = (e) => {
 				if (e.data && e.data.size) cam.chunks.push(e.data);
 			};
+			cam.stopped = new Promise((resolve) => (cam.onstopped = resolve));
 			cam.rec.onstop = async () => {
 				clearInterval(cam.timer);
 				recBtn
@@ -1190,6 +1208,8 @@ async function cc_open_camera(frm) {
 					);
 				} catch (e) {
 					msg(e.message);
+				} finally {
+					cam.onstopped();
 				}
 			};
 			cam.rec.start(1000);
@@ -1215,7 +1235,11 @@ async function cc_open_camera(frm) {
 		ev.currentTarget.value = "";
 	});
 	d.onhide = async () => {
-		if (cam.rec && cam.rec.state === "recording") cam.rec.stop();
+		if (cam.rec && cam.rec.state === "recording") {
+			cam.rec.stop();
+			await cam.stopped; // the recording is added and uploaded before the save
+		}
+		await Promise.all(cam.pending);
 		stop();
 		if (cam.added) {
 			await frm.save();
@@ -1223,6 +1247,31 @@ async function cc_open_camera(frm) {
 	};
 	d.show();
 	start();
+}
+
+// ── Diagnosis case numbers are positions: photos follow their case when one is removed or moved ──
+function cc_snapshot_cases(frm) {
+	frm.__cc_cases = (frm.doc.problems || []).map((r) => r.name);
+}
+
+function cc_remap_cases(frm) {
+	const before = frm.__cc_cases || [];
+	const after = (frm.doc.problems || []).map((r) => r.name);
+	let changed = false;
+	(frm.doc.photos || []).forEach((m) => {
+		const n = cint(m.case_no);
+		if (!n || n > before.length) return;
+		const to = after.indexOf(before[n - 1]) + 1; // 0: its case was deleted
+		if (to !== n) {
+			m.case_no = to;
+			changed = true;
+		}
+	});
+	cc_snapshot_cases(frm);
+	if (changed) {
+		frm.refresh_field("photos");
+		frm.dirty();
+	}
 }
 
 // ── Voice input for the symptoms of a diagnosis case (browser speech-to-text) ─────────

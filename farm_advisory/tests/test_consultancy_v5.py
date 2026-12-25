@@ -632,6 +632,52 @@ class TestPrescriptionWorkflow(IntegrationTestCase):
 		d.save()  # all open after approval
 		self.assertEqual(d.status, "Agronomist Approved")
 
+	def test_approved_photo_without_capture_time_still_saves(self):
+		# a visit saved before v5 has photo rows with no capture time
+		doc = _ready(self.customer, photos=[{"media_type": "Photo", "image": PHOTO, "case_no": 1}]).insert()
+		doc.approve_prescription()
+		frappe.db.set_value("Crop Consultation Photo", doc.photos[0].name, "captured_on", None)
+		d = frappe.get_doc(CC, doc.name)
+		d.append("followups", {"followup_date": "2026-11-13", "action_done": "Yes", "result": "Improved"})
+		d.save()  # the save must not fill the time in and trip the lock
+		self.assertIsNone(frappe.db.get_value("Crop Consultation Photo", doc.photos[0].name, "captured_on"))
+		# the review patch gives such rows their upload time
+		from farm_advisory.patches.v1_2 import review_fixes
+
+		review_fixes.execute()
+		self.assertTrue(frappe.db.get_value("Crop Consultation Photo", doc.photos[0].name, "captured_on"))
+
+	def test_actions_read_status_from_the_database(self):
+		doc = _ready(self.customer).insert()
+		d = frappe.get_doc(CC, doc.name)
+		d.status = "Agronomist Approved"  # as if sent in the request body
+		d.approved_by = ADVISOR_USER
+		self.assertRaisesRegex(frappe.ValidationError, "approved prescription", d.issue_prescription)
+		self.assertEqual(frappe.db.get_value(CC, doc.name, "status"), "Draft")
+		d = frappe.get_doc(CC, doc.name)
+		d.status = "Issued to Farmer"
+		self.assertRaisesRegex(frappe.ValidationError, "already a Draft", d.revert_to_draft, "x")
+		d = frappe.get_doc(CC, doc.name)
+		d.approved_by = ADVISOR_USER
+		self._as(AGRONOMIST_USER, d.approve_prescription)
+		self.assertEqual(frappe.db.get_value(CC, doc.name, "approved_by"), AGRONOMIST_USER)
+		d = frappe.get_doc(CC, doc.name)
+		d.status = "Draft"  # a stale form must not be able to approve twice
+		self.assertRaisesRegex(frappe.ValidationError, "Only a Draft", d.approve_prescription)
+
+	def test_duplicate_of_an_approved_visit_is_a_draft(self):
+		doc = _ready(self.customer).insert()
+		doc.approve_prescription()
+		doc.issue_prescription()
+		# as the desk Duplicate does (it honours no_copy)
+		copy = frappe.copy_doc(frappe.get_doc(CC, doc.name), ignore_no_copy=False).insert()
+		self.assertEqual(copy.status, "Draft")
+		self.assertFalse(copy.approved_by or copy.approved_on or copy.issued_by or copy.issued_on)
+
+	def test_spray_plan_table_is_removed(self):
+		self.assertFalse(frappe.db.exists("DocType", "Crop Consultation Spray Plan"))
+		self.assertFalse(frappe.db.table_exists("Crop Consultation Spray Plan"))
+
 	def test_detailed_spray_schedule_is_prefilled_for_a_block(self):
 		doc = _ready(self.customer, branch=None).insert()
 		frappe.flags.args = frappe._dict(block_no=2)
