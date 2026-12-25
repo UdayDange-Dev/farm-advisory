@@ -102,6 +102,8 @@ class CropConsultation(FarmerMixin, Document):
 	def validate_media(self):
 		"""Each row is one photo or one video, optionally evidence for one diagnosis case."""
 		cases = len(self.get("problems") or [])
+		before = None if self.is_new() else self.get_doc_before_save()
+		saved = {r.name for r in (before.get("photos") or [])} if before else set()
 		for m in self.get("photos") or []:
 			m.media_type = m.media_type or "Photo"
 			if m.media_type == "Photo":
@@ -133,7 +135,8 @@ class CropConsultation(FarmerMixin, Document):
 					_("Photos & Video row {0}: diagnosis case {1} does not exist.").format(m.idx, m.case_no),
 					title=_("Unknown Diagnosis Case"),
 				)
-			if not m.captured_on:
+			# only new rows: a saved row must stay as stored (an approved record is locked)
+			if not m.captured_on and m.name not in saved:
 				m.captured_on = now_datetime()
 
 	def validate_private_files(self):

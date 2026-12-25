@@ -1166,14 +1166,16 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "read_only": 1,
-   "description": "Changes only through Approve, Issue to Farmer and Revert to Draft."
+   "description": "Changes only through Approve, Issue to Farmer and Revert to Draft.",
+   "no_copy": 1
   },
   {
    "fieldname": "agronomist",
    "fieldtype": "Data",
    "label": "Approving Agronomist",
    "read_only": 1,
-   "description": "The approver's name, filled in on approval."
+   "description": "The approver's name, filled in on approval.",
+   "no_copy": 1
   },
   {
    "fieldname": "reference_id",
@@ -1189,26 +1191,30 @@
    "fieldtype": "Link",
    "label": "Approved By",
    "read_only": 1,
-   "options": "User"
+   "options": "User",
+   "no_copy": 1
   },
   {
    "fieldname": "approved_on",
    "fieldtype": "Datetime",
    "label": "Approved On",
-   "read_only": 1
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "issued_by",
    "fieldtype": "Link",
    "label": "Issued By",
    "read_only": 1,
-   "options": "User"
+   "options": "User",
+   "no_copy": 1
   },
   {
    "fieldname": "issued_on",
    "fieldtype": "Datetime",
    "label": "Issued On",
-   "read_only": 1
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "approval_cb2",
@@ -1606,7 +1612,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-24 13:06:01.422235",
+ "modified": "2026-12-25 08:09:00.097677",
  "modified_by": "Administrator",
  "module": "Agrismart Crop Consultancy",
  "name": "Crop Consultation",

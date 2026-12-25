@@ -12,3 +12,4 @@ farm_advisory.patches.v1_2.crop_consultancy_v5
 farm_advisory.patches.v1_2.spray_planning_in_spray_schedule
 farm_advisory.patches.v1_2.financial_year_series
 farm_advisory.patches.v1_2.farmer_category
+farm_advisory.patches.v1_2.review_fixes
