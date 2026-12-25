@@ -10,10 +10,8 @@
   "consultant",
   "visit_cb",
   "branch",
-  "report_language",
   "visit_cb2",
-  "status",
-  "next_visit",
+  "report_language",
   "farmer_section",
   "customer",
   "first_name",
@@ -49,6 +47,9 @@
   "total_area",
   "irrigated_area",
   "non_irrigated_area",
+  "land_r",
+  "farmer_category",
+  "farmer_category_manual",
   "farm_area_cb",
   "area_7_12",
   "area_8a",
@@ -56,9 +57,11 @@
   "farm_area_cb2",
   "crop_area_total",
   "landholder_area_total",
+  "crop_block_count",
   "total_plants",
   "data_checks",
   "crop_blocks_section",
+  "crop_blocks_html",
   "crop_blocks",
   "crop_summary",
   "landholders_section",
@@ -85,26 +88,70 @@
   "pressure_compensating",
   "operating_pressure",
   "drip_cb2",
+  "filter_sand",
+  "filter_screen",
+  "filter_disc",
+  "filter_hydrocyclone",
   "filtration",
   "fertigation",
   "automation",
   "drip_notes",
+  "infrastructure_section",
+  "infrastructure",
+  "tests_tab",
+  "test_meta_section",
+  "test_lab",
+  "test_sample_id",
+  "test_meta_cb",
+  "test_sample_date",
+  "soil_depth_cm",
+  "soil_test_section",
+  "soil_t_ph",
+  "soil_t_ec",
+  "soil_t_oc",
+  "soil_t_n",
+  "soil_t_p",
+  "soil_test_cb1",
+  "soil_t_k",
+  "soil_t_s",
+  "soil_t_zn",
+  "soil_t_fe",
+  "soil_test_cb2",
+  "soil_t_mn",
+  "soil_t_cu",
+  "soil_t_b",
+  "soil_t_caco3",
+  "soil_results_section",
+  "soil_test_html",
   "water_quality_section",
   "water_ph",
   "water_ec",
-  "wq_cb",
   "water_tds",
+  "water_sar",
+  "wq_cb",
+  "water_rsc",
   "water_bicarbonate",
-  "wq_cb2",
   "water_chloride",
+  "wq_cb2",
+  "water_boron",
+  "water_hardness",
+  "water_iron",
   "water_sodium",
-  "infrastructure_section",
-  "infrastructure",
+  "water_results_section",
+  "water_test_html",
+  "test_summary_section",
+  "tests_normal",
+  "tests_watch",
+  "test_summary_cb",
+  "tests_action",
+  "test_summary",
   "diagnosis_tab",
   "problems_section",
   "problems",
   "problem_count",
   "max_severity",
+  "checklist_section",
+  "obs_checklist",
   "history_section",
   "last_pesticide",
   "last_fertilizer",
@@ -114,6 +161,40 @@
   "previous_pest_disease",
   "photos_section",
   "photos",
+  "advisory_tab",
+  "approval_section",
+  "status",
+  "agronomist",
+  "reference_id",
+  "approval_cb",
+  "approved_by",
+  "approved_on",
+  "issued_by",
+  "issued_on",
+  "approval_cb2",
+  "next_visit",
+  "rx_tests_section",
+  "rx_tests_html",
+  "advisory_section",
+  "advisory_html",
+  "precautions_section",
+  "prec_ph",
+  "prec_seq",
+  "prec_water",
+  "prec_qty",
+  "precautions_cb",
+  "prec_ppe",
+  "prec_phi",
+  "prec_wind",
+  "prescription_section",
+  "prescription_items",
+  "agronomic_notes",
+  "followup_section",
+  "followup_plan",
+  "followups",
+  "spray_tab",
+  "spray_schedule_section",
+  "spray_schedules_html",
   "satellite_tab",
   "satyukt_section",
   "satyukt_linked",
@@ -145,9 +226,6 @@
   "temperature",
   "weather_cb2",
   "spray_decision",
-  "advisory_tab",
-  "advisory_section",
-  "advisory_html",
   "irrigation_section",
   "irr_block_no",
   "irr_drippers_per_plant",
@@ -161,15 +239,7 @@
   "irr_water_l",
   "irr_water_per_plant",
   "irr_depth_mm",
-  "irr_status",
-  "prescription_section",
-  "agronomist",
-  "reference_id",
-  "prescription_items",
-  "agronomic_notes",
-  "followup_section",
-  "followup_plan",
-  "followups"
+  "irr_status"
  ],
  "fields": [
   {
@@ -181,8 +251,8 @@
    "fieldname": "naming_series",
    "fieldtype": "Select",
    "label": "Series",
-   "options": "CCV-.YYYY.-",
-   "default": "CCV-.YYYY.-",
+   "options": "CCV-.FYS.-",
+   "default": "CCV-.FYS.-",
    "reqd": 1,
    "hidden": 1
   },
@@ -211,29 +281,15 @@
    "options": "Branch"
   },
   {
-   "fieldname": "report_language",
-   "fieldtype": "Select",
-   "label": "Language / भाषा",
-   "options": "English + Marathi\nEnglish\nMarathi",
-   "default": "English + Marathi"
-  },
-  {
    "fieldname": "visit_cb2",
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "status",
+   "fieldname": "report_language",
    "fieldtype": "Select",
-   "label": "Prescription Status",
-   "options": "Draft\nAgronomist Approved\nIssued to Farmer",
-   "default": "Draft",
-   "in_list_view": 1,
-   "in_standard_filter": 1
-  },
-  {
-   "fieldname": "next_visit",
-   "fieldtype": "Date",
-   "label": "Next Visit"
+   "label": "Language / भाषा",
+   "options": "English + Marathi\nEnglish\nMarathi",
+   "default": "English"
   },
   {
    "fieldname": "farmer_section",
@@ -436,6 +492,27 @@
    "non_negative": 1
   },
   {
+   "fieldname": "land_r",
+   "fieldtype": "Float",
+   "label": "Total Area (R)",
+   "read_only": 1,
+   "precision": "2",
+   "description": "1 R (are) = 100 m², so 100 R = 1 ha."
+  },
+  {
+   "fieldname": "farmer_category",
+   "fieldtype": "Select",
+   "label": "Farmer Category",
+   "options": "\nSmall\nMarginal\nLarge",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "farmer_category_manual",
+   "fieldtype": "Check",
+   "label": "Farmer category set manually",
+   "description": "Untick to work it out from Total Area again."
+  },
+  {
    "fieldname": "farm_area_cb",
    "fieldtype": "Column Break"
   },
@@ -476,6 +553,12 @@
    "no_copy": 1
   },
   {
+   "fieldname": "crop_block_count",
+   "fieldtype": "Int",
+   "label": "Crop Blocks",
+   "read_only": 1
+  },
+  {
    "fieldname": "total_plants",
    "fieldtype": "Int",
    "label": "Total Plants",
@@ -490,14 +573,20 @@
   {
    "fieldname": "crop_blocks_section",
    "fieldtype": "Section Break",
-   "label": "Crop Blocks",
+   "label": "Crop & Plot Details",
    "description": "One block per crop / variety / age group."
+  },
+  {
+   "fieldname": "crop_blocks_html",
+   "fieldtype": "HTML",
+   "label": "Crop & Plot Details"
   },
   {
    "fieldname": "crop_blocks",
    "fieldtype": "Table",
    "label": "Crop Blocks",
-   "options": "Crop Consultation Block"
+   "options": "Crop Consultation Block",
+   "hidden": 1
   },
   {
    "fieldname": "crop_summary",
@@ -637,9 +726,29 @@
    "fieldtype": "Column Break"
   },
   {
+   "fieldname": "filter_sand",
+   "fieldtype": "Check",
+   "label": "Sand filter"
+  },
+  {
+   "fieldname": "filter_screen",
+   "fieldtype": "Check",
+   "label": "Screen filter"
+  },
+  {
+   "fieldname": "filter_disc",
+   "fieldtype": "Check",
+   "label": "Disc filter"
+  },
+  {
+   "fieldname": "filter_hydrocyclone",
+   "fieldtype": "Check",
+   "label": "Hydrocyclone"
+  },
+  {
    "fieldname": "filtration",
    "fieldtype": "Data",
-   "label": "Filtration (sand / screen / hydrocyclone)"
+   "label": "Other Filtration Notes"
   },
   {
    "fieldname": "fertigation",
@@ -659,56 +768,6 @@
    "label": "Notes"
   },
   {
-   "fieldname": "water_quality_section",
-   "fieldtype": "Section Break",
-   "label": "Water Quality",
-   "description": "From the water test report."
-  },
-  {
-   "fieldname": "water_ph",
-   "fieldtype": "Float",
-   "label": "pH",
-   "non_negative": 1
-  },
-  {
-   "fieldname": "water_ec",
-   "fieldtype": "Float",
-   "label": "EC (dS/m)",
-   "non_negative": 1
-  },
-  {
-   "fieldname": "wq_cb",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "water_tds",
-   "fieldtype": "Float",
-   "label": "TDS (ppm)",
-   "non_negative": 1
-  },
-  {
-   "fieldname": "water_bicarbonate",
-   "fieldtype": "Float",
-   "label": "Bicarbonate (ppm)",
-   "non_negative": 1
-  },
-  {
-   "fieldname": "wq_cb2",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "water_chloride",
-   "fieldtype": "Float",
-   "label": "Chloride (ppm)",
-   "non_negative": 1
-  },
-  {
-   "fieldname": "water_sodium",
-   "fieldtype": "Float",
-   "label": "Sodium (ppm)",
-   "non_negative": 1
-  },
-  {
    "fieldname": "infrastructure_section",
    "fieldtype": "Section Break",
    "label": "Infrastructure & Machinery",
@@ -721,9 +780,287 @@
    "options": "Crop Consultation Infrastructure"
   },
   {
+   "fieldname": "tests_tab",
+   "fieldtype": "Tab Break",
+   "label": "Soil & Water Tests"
+  },
+  {
+   "fieldname": "test_meta_section",
+   "fieldtype": "Section Break",
+   "label": "Test Report Details"
+  },
+  {
+   "fieldname": "test_lab",
+   "fieldtype": "Data",
+   "label": "Laboratory"
+  },
+  {
+   "fieldname": "test_sample_id",
+   "fieldtype": "Data",
+   "label": "Sample ID"
+  },
+  {
+   "fieldname": "test_meta_cb",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "test_sample_date",
+   "fieldtype": "Date",
+   "label": "Sample Date"
+  },
+  {
+   "fieldname": "soil_depth_cm",
+   "fieldtype": "Data",
+   "label": "Soil Depth (cm)"
+  },
+  {
+   "fieldname": "soil_test_section",
+   "fieldtype": "Section Break",
+   "label": "Soil Test (laboratory)",
+   "description": "Enter lab values; leave blank what was not tested. Ratings: ICAR soil-fertility ratings and micronutrient critical limits."
+  },
+  {
+   "fieldname": "soil_t_ph",
+   "fieldtype": "Float",
+   "label": "Soil pH",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_t_ec",
+   "fieldtype": "Float",
+   "label": "EC 1:2 (dS/m)",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_t_oc",
+   "fieldtype": "Float",
+   "label": "Organic Carbon (%)",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_t_n",
+   "fieldtype": "Float",
+   "label": "Available N (kg/ha)",
+   "precision": "1",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_t_p",
+   "fieldtype": "Float",
+   "label": "Available P – Olsen (kg/ha)",
+   "precision": "1",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_test_cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "soil_t_k",
+   "fieldtype": "Float",
+   "label": "Available K (kg/ha)",
+   "precision": "1",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_t_s",
+   "fieldtype": "Float",
+   "label": "Available Sulphur (ppm)",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_t_zn",
+   "fieldtype": "Float",
+   "label": "Zinc – DTPA (ppm)",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_t_fe",
+   "fieldtype": "Float",
+   "label": "Iron – DTPA (ppm)",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_test_cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "soil_t_mn",
+   "fieldtype": "Float",
+   "label": "Manganese – DTPA (ppm)",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_t_cu",
+   "fieldtype": "Float",
+   "label": "Copper – DTPA (ppm)",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_t_b",
+   "fieldtype": "Float",
+   "label": "Boron – hot water (ppm)",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_t_caco3",
+   "fieldtype": "Float",
+   "label": "Free Lime CaCO₃ (%)",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "soil_results_section",
+   "fieldtype": "Section Break",
+   "hide_border": 1
+  },
+  {
+   "fieldname": "soil_test_html",
+   "fieldtype": "HTML",
+   "label": "Soil Test Results"
+  },
+  {
+   "fieldname": "water_quality_section",
+   "fieldtype": "Section Break",
+   "label": "Irrigation Water Test (laboratory)",
+   "description": "Classes: ICAR-CSSRI / AICRP (EC, SAR, RSC); ion and drip rows: FAO / drip guidelines."
+  },
+  {
+   "fieldname": "water_ph",
+   "fieldtype": "Float",
+   "label": "Water pH",
+   "non_negative": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "water_ec",
+   "fieldtype": "Float",
+   "label": "EC (dS/m)",
+   "non_negative": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "water_tds",
+   "fieldtype": "Float",
+   "label": "TDS (mg/L)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "water_sar",
+   "fieldtype": "Float",
+   "label": "SAR",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "wq_cb",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "water_rsc",
+   "fieldtype": "Float",
+   "label": "RSC (meq/L)",
+   "precision": "2",
+   "description": "May be negative (Ca + Mg exceed CO₃ + HCO₃)."
+  },
+  {
+   "fieldname": "water_bicarbonate",
+   "fieldtype": "Float",
+   "label": "Bicarbonate HCO₃ (mg/L)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "water_chloride",
+   "fieldtype": "Float",
+   "label": "Chloride (mg/L)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "wq_cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "water_boron",
+   "fieldtype": "Float",
+   "label": "Boron (mg/L)",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "water_hardness",
+   "fieldtype": "Float",
+   "label": "Hardness as CaCO₃ (mg/L)",
+   "precision": "1",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "water_iron",
+   "fieldtype": "Float",
+   "label": "Iron (mg/L)",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "water_sodium",
+   "fieldtype": "Float",
+   "label": "Sodium (mg/L)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "water_results_section",
+   "fieldtype": "Section Break",
+   "hide_border": 1
+  },
+  {
+   "fieldname": "water_test_html",
+   "fieldtype": "HTML",
+   "label": "Water Test Results"
+  },
+  {
+   "fieldname": "test_summary_section",
+   "fieldtype": "Section Break",
+   "label": "Interpretation"
+  },
+  {
+   "fieldname": "tests_normal",
+   "fieldtype": "Int",
+   "label": "Normal",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tests_watch",
+   "fieldtype": "Int",
+   "label": "Watch",
+   "read_only": 1
+  },
+  {
+   "fieldname": "test_summary_cb",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tests_action",
+   "fieldtype": "Int",
+   "label": "Needs Action",
+   "read_only": 1
+  },
+  {
+   "fieldname": "test_summary",
+   "fieldtype": "HTML",
+   "label": "Interpretation"
+  },
+  {
    "fieldname": "diagnosis_tab",
    "fieldtype": "Tab Break",
-   "label": "Diagnosis"
+   "label": "Diagnosis & Photos"
   },
   {
    "fieldname": "problems_section",
@@ -752,6 +1089,17 @@
    "read_only": 1,
    "no_copy": 1,
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "checklist_section",
+   "fieldtype": "Section Break",
+   "label": "Observation Checklist",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "obs_checklist",
+   "fieldtype": "HTML",
+   "label": "Checklist"
   },
   {
    "fieldname": "history_section",
@@ -790,8 +1138,8 @@
   {
    "fieldname": "photos_section",
    "fieldtype": "Section Break",
-   "label": "Photos",
-   "description": "Whole plant, leaf, fruit, stem, root zone, soil, pest close-up. AI may assist; the agronomist decides."
+   "label": "Photos & Video",
+   "description": "Whole plant, leaf, fruit, stem, root, soil, pest close-up. Link each item to its diagnosis case. Files are stored privately."
   },
   {
    "fieldname": "photos",
@@ -800,9 +1148,204 @@
    "options": "Crop Consultation Photo"
   },
   {
+   "fieldname": "advisory_tab",
+   "fieldtype": "Tab Break",
+   "label": "Prescription"
+  },
+  {
+   "fieldname": "approval_section",
+   "fieldtype": "Section Break",
+   "label": "Prescription Status & Approval"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Prescription Status",
+   "options": "Draft\nAgronomist Approved\nIssued to Farmer",
+   "default": "Draft",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "description": "Changes only through Approve, Issue to Farmer and Revert to Draft."
+  },
+  {
+   "fieldname": "agronomist",
+   "fieldtype": "Data",
+   "label": "Approving Agronomist",
+   "read_only": 1,
+   "description": "The approver's name, filled in on approval."
+  },
+  {
+   "fieldname": "reference_id",
+   "fieldtype": "Data",
+   "label": "Reference ID"
+  },
+  {
+   "fieldname": "approval_cb",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "read_only": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "issued_by",
+   "fieldtype": "Link",
+   "label": "Issued By",
+   "read_only": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "issued_on",
+   "fieldtype": "Datetime",
+   "label": "Issued On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approval_cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "next_visit",
+   "fieldtype": "Date",
+   "label": "Next Visit"
+  },
+  {
+   "fieldname": "rx_tests_section",
+   "fieldtype": "Section Break",
+   "label": "Soil & Water Test Findings"
+  },
+  {
+   "fieldname": "rx_tests_html",
+   "fieldtype": "HTML",
+   "label": "Test Findings"
+  },
+  {
+   "fieldname": "advisory_section",
+   "fieldtype": "Section Break",
+   "label": "Advisory Engine",
+   "description": "Evidence → possible causes → checks → prescription by the agronomist. Chemicals are never auto-selected."
+  },
+  {
+   "fieldname": "advisory_html",
+   "fieldtype": "HTML",
+   "label": "Advisory"
+  },
+  {
+   "fieldname": "precautions_section",
+   "fieldtype": "Section Break",
+   "label": "Spray Precautions",
+   "description": "Ticked precautions are printed and sent with the prescription and the spray schedule."
+  },
+  {
+   "fieldname": "prec_ph",
+   "fieldtype": "Check",
+   "label": "Adjust spray-water pH to about 6.0",
+   "default": "1"
+  },
+  {
+   "fieldname": "prec_seq",
+   "fieldtype": "Check",
+   "label": "Follow the correct mixing sequence (WALES)",
+   "default": "1"
+  },
+  {
+   "fieldname": "prec_water",
+   "fieldtype": "Check",
+   "label": "Use clean water",
+   "default": "1"
+  },
+  {
+   "fieldname": "prec_qty",
+   "fieldtype": "Check",
+   "label": "Mix only the required quantity; spray the same day",
+   "default": "1"
+  },
+  {
+   "fieldname": "precautions_cb",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "prec_ppe",
+   "fieldtype": "Check",
+   "label": "Wear protective clothing, gloves and mask",
+   "default": "0"
+  },
+  {
+   "fieldname": "prec_phi",
+   "fieldtype": "Check",
+   "label": "Observe the label pre-harvest interval",
+   "default": "0"
+  },
+  {
+   "fieldname": "prec_wind",
+   "fieldtype": "Check",
+   "label": "No spraying in strong wind, rain or hot sun",
+   "default": "0"
+  },
+  {
+   "fieldname": "prescription_section",
+   "fieldtype": "Section Break",
+   "label": "Products / Fertilizers",
+   "description": "Products are chosen and dosed by the agronomist per label and local recommendation — never auto-released from AI."
+  },
+  {
+   "fieldname": "prescription_items",
+   "fieldtype": "Table",
+   "label": "Products / Fertilizers",
+   "options": "Crop Consultation Prescription"
+  },
+  {
+   "fieldname": "agronomic_notes",
+   "fieldtype": "Small Text",
+   "label": "Agronomic Notes, Irrigation & Non-chemical Actions"
+  },
+  {
+   "fieldname": "followup_section",
+   "fieldtype": "Section Break",
+   "label": "Follow-up Log",
+   "description": "Suggested: Day 3, 7, 15, 30 after the visit."
+  },
+  {
+   "fieldname": "followup_plan",
+   "fieldtype": "HTML",
+   "label": "Suggested Follow-ups"
+  },
+  {
+   "fieldname": "followups",
+   "fieldtype": "Table",
+   "label": "Follow-ups",
+   "options": "Crop Consultation Follow Up"
+  },
+  {
+   "fieldname": "spray_tab",
+   "fieldtype": "Tab Break",
+   "label": "Spray Schedule"
+  },
+  {
+   "fieldname": "spray_schedule_section",
+   "fieldtype": "Section Break",
+   "label": "Spray Schedules",
+   "description": "Sprays are planned in the Spray Schedule module. \"Schedule Spray\" opens one filled in from this visit; this farmer's schedules are listed below."
+  },
+  {
+   "fieldname": "spray_schedules_html",
+   "fieldtype": "HTML",
+   "label": "Spray Schedules"
+  },
+  {
    "fieldname": "satellite_tab",
    "fieldtype": "Tab Break",
-   "label": "Satellite (Satyukt)"
+   "label": "Satellite & Tools"
   },
   {
    "fieldname": "satyukt_section",
@@ -911,7 +1454,7 @@
   {
    "fieldname": "soil_ph",
    "fieldtype": "Float",
-   "label": "Soil pH",
+   "label": "Soil pH (satellite estimate)",
    "non_negative": 1
   },
   {
@@ -972,22 +1515,6 @@
    "options": "\nSuitable\nSpray with caution\nDo not spray",
    "read_only": 1,
    "no_copy": 1
-  },
-  {
-   "fieldname": "advisory_tab",
-   "fieldtype": "Tab Break",
-   "label": "Advisory & Prescription"
-  },
-  {
-   "fieldname": "advisory_section",
-   "fieldtype": "Section Break",
-   "label": "Advisory Engine",
-   "description": "Evidence → possible causes → checks → prescription by the agronomist. Chemicals are never auto-selected."
-  },
-  {
-   "fieldname": "advisory_html",
-   "fieldtype": "HTML",
-   "label": "Advisory"
   },
   {
    "fieldname": "irrigation_section",
@@ -1076,54 +1603,10 @@
    "label": "Irrigation Check",
    "read_only": 1,
    "no_copy": 1
-  },
-  {
-   "fieldname": "prescription_section",
-   "fieldtype": "Section Break",
-   "label": "Prescription (Agronomist)",
-   "description": "Products are chosen and dosed by the agronomist per label and local recommendation — never auto-released from AI."
-  },
-  {
-   "fieldname": "agronomist",
-   "fieldtype": "Data",
-   "label": "Approving Agronomist"
-  },
-  {
-   "fieldname": "reference_id",
-   "fieldtype": "Data",
-   "label": "Reference ID"
-  },
-  {
-   "fieldname": "prescription_items",
-   "fieldtype": "Table",
-   "label": "Products / Fertilizers",
-   "options": "Crop Consultation Prescription"
-  },
-  {
-   "fieldname": "agronomic_notes",
-   "fieldtype": "Small Text",
-   "label": "Agronomic Notes, Irrigation & Non-chemical Actions"
-  },
-  {
-   "fieldname": "followup_section",
-   "fieldtype": "Section Break",
-   "label": "Follow-up Log",
-   "description": "Suggested: Day 3, 7, 15, 30 after the visit."
-  },
-  {
-   "fieldname": "followup_plan",
-   "fieldtype": "HTML",
-   "label": "Suggested Follow-ups"
-  },
-  {
-   "fieldname": "followups",
-   "fieldtype": "Table",
-   "label": "Follow-ups",
-   "options": "Crop Consultation Follow Up"
   }
  ],
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-24 13:06:01.422235",
  "modified_by": "Administrator",
  "module": "Agrismart Crop Consultancy",
  "name": "Crop Consultation",
@@ -1158,6 +1641,17 @@
    "create": 1,
    "read": 1,
    "write": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1
+  },
+  {
+   "role": "Farm Agronomist",
+   "read": 1,
+   "write": 1,
+   "create": 1,
    "print": 1,
    "email": 1,
    "export": 1,

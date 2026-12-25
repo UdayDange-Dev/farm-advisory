@@ -204,7 +204,7 @@ class TestCropConsultation(IntegrationTestCase):
 		for part in (
 			"Spray / field-operation decision",
 			"Crop health (NDVI)",
-			"Water quality",
+			"Soil & water test findings",  # v5 lab interpretation replaced the water-quality alerts
 			"1. Case",
 			"Irrigation check",
 		):
@@ -227,8 +227,8 @@ class TestCropConsultation(IntegrationTestCase):
 
 	def test_validation(self):
 		doc = _consultation(self.customer, status="Agronomist Approved")
-		self.assertRaises(frappe.ValidationError, doc.insert)
-		doc.agronomist = "Dr. A. Kulkarni"
+		self.assertRaises(frappe.ValidationError, doc.insert)  # only the Approve action sets it
+		doc.status = "Draft"
 		doc.insert()
 		self.assertRaises(frappe.ValidationError, _consultation(self.customer, latitude=95).insert)
 		bad = _consultation(self.customer)
@@ -263,7 +263,10 @@ class TestCropConsultation(IntegrationTestCase):
 		self.assertIn("polyline", out["panels"]["ndvi_chart"])
 
 	def test_print_whatsapp_report(self):
-		doc = _consultation(self.customer, agronomist="Dr. A. Kulkarni", status="Issued to Farmer").insert()
+		doc = _consultation(self.customer, soil_t_ph=7.4).insert()  # the soil test is the evidence
+		doc.approve_prescription()
+		doc.issue_prescription()
+		doc.reload()
 		html = frappe.get_print(CC, doc.name, "Crop Consultation Report", doc=doc)
 		self.assertIn("Pomegranate", html)
 		self.assertIn("Boron", html)

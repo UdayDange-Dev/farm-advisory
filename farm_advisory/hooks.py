@@ -9,14 +9,14 @@ app_license = "mit"
 # ------------------
 
 required_apps = ["erpnext"]
-app_logo_url = "/assets/farm_advisory/images/farm_advisory_icon.png"
+app_logo_url = "/assets/farm_advisory/images/farm_advisory_logo.png"
 app_home = "/desk/farm-advisory"
 
 # Each item in the list will be shown as an app in the apps page
 add_to_apps_screen = [
 	{
 		"name": "farm_advisory",
-		"logo": "/assets/farm_advisory/images/farm_advisory_icon.png",
+		"logo": "/assets/farm_advisory/images/farm_advisory_logo.png",
 		"title": "Farm Advisory",
 		"route": "/desk/farm-advisory",
 		"has_permission": "farm_advisory.utils.permissions.has_app_permission",
@@ -38,6 +38,9 @@ add_to_apps_screen = [
 # include js, css files in header of desk.html
 # app_include_css = "/assets/farm_advisory/css/farm_advisory.css"
 app_include_js = "/assets/farm_advisory/js/farm_advisory.js"
+
+# ".FYS." in a naming series = financial year of the record's date, e.g. 26-27
+naming_series_variables = {"FYS": "farm_advisory.utils.naming.financial_year"}
 
 # include js, css files in header of web template
 # web_include_css = "/assets/farm_advisory/css/farm_advisory.css"
@@ -94,6 +97,7 @@ jinja = {
 		"farm_advisory.utils.report.fa_spray_context",
 		"farm_advisory.utils.report.fa_basal_context",
 		"farm_advisory.utils.report.fa_consultation_context",
+		"farm_advisory.utils.report.fa_consultation_sheet_context",
 	],
 }
 

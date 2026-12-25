@@ -1,6 +1,6 @@
 import frappe
 
-APP_ROLES = {"Farm Advisory Manager", "Farm Advisor", "System Manager"}
+APP_ROLES = {"Farm Advisory Manager", "Farm Advisor", "Farm Agronomist", "System Manager"}
 
 
 def has_app_permission():

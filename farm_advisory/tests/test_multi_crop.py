@@ -96,6 +96,145 @@ class TestMultiCrop(IntegrationTestCase):
 		self.assertAlmostEqual(doc.grand_total, doc.crops[0].total_cost)
 		self.assertAlmostEqual(doc.crops[0].total_cost, sum(r.amount for r in doc.fertilizers))
 
+	def test_rate_per_acre_guntha_hectare(self):
+		"""A fertilizer can be given per acre, guntha or hectare of the crop's area."""
+		mango = api.get_crop_defaults("Mango")["template"][0]
+		row = {**mango, "crop_no": 1, "pack_kg": 25, "cost_per_bag": 1000}
+		doc = frappe.get_doc(
+			{
+				"doctype": BASAL,
+				"customer": self.customer,
+				"first_name": "Ramesh",
+				"mobile_no": MOBILE,
+				"bag_rounding": "No rounding (exact)",
+				"crops": [_crop(1, "Mango", 20, "Guntha")],  # 20 guntha = 0.5 acre
+				"fertilizers": [
+					{**row, "rate": 100, "rate_unit": "kg / acre"},
+					{**row, "rate": 3, "rate_unit": "kg / guntha"},
+					{**row, "rate": 200, "rate_unit": "kg / hectare"},
+				],
+			}
+		).insert()
+		acre, guntha, hectare = doc.fertilizers
+		self.assertAlmostEqual(acre.qty_kg, 50)
+		self.assertAlmostEqual(guntha.qty_kg, 60)
+		self.assertAlmostEqual(hectare.qty_kg, 200 * 0.5 * 4046.8564224 / 10000, places=6)
+		self.assertAlmostEqual(acre.bags, 2)
+		self.assertAlmostEqual(acre.amount, 2000)
+		plants = doc.crops[0].plant_count
+		self.assertAlmostEqual(acre.rate_gm, 50000 / plants)
+		self.assertAlmostEqual(doc.crops[0].total_qty_kg, acre.qty_kg + guntha.qty_kg + hectare.qty_kg)
+		# the WhatsApp text names the unit as entered
+		from farm_advisory.utils.share import basal_whatsapp_text
+
+		text = basal_whatsapp_text(doc)
+		self.assertIn("100 kg/acre", text)
+		self.assertIn("3 kg/guntha", text)
+		self.assertIn("200 kg/hectare", text)
+
+	def test_area_rate_uses_the_crop_plot(self):
+		"""A per-area rate takes the exact plot from Crop & Plot, and says so on the row."""
+		mango = api.get_crop_defaults("Mango")["template"][0]
+		row = {**mango, "crop_no": 1, "pack_kg": 25, "cost_per_bag": 1000}
+		crop = {
+			**_crop(1, "Mango", 1, "Acre"),
+			"plot_name": "Well side",
+			# the plot is measured: 200 × 109.5 ft (about 0.5028 acre) replaces the typed 1 acre
+			"area_from_dimensions": 1,
+			"plot_length": 200,
+			"plot_width": 109.5,
+		}
+		doc = frappe.get_doc(
+			{
+				"doctype": BASAL,
+				"customer": self.customer,
+				"first_name": "Ramesh",
+				"mobile_no": MOBILE,
+				"bag_rounding": "No rounding (exact)",
+				"crops": [crop],
+				"fertilizers": [
+					{**row, "rate": 100, "rate_unit": "kg / acre"},
+					{**row, "rate": 50, "rate_unit": "gm / plant"},
+				],
+			}
+		).insert()
+		c = doc.crops[0]
+		acre_rate, plant_rate = doc.fertilizers
+		self.assertAlmostEqual(c.area_acre, 200 * 109.5 * 0.09290304 / 4046.8564224, places=6)
+		self.assertAlmostEqual(acre_rate.qty_kg, 100 * c.area_acre, places=6)
+		self.assertEqual(acre_rate.qty_basis, f"100 kg/acre × {fmt(c.area_acre, 4)} acre (Well side)")
+		self.assertEqual(plant_rate.qty_basis, f"50 gm × {fmt(c.plant_count, 0)} plants")
+
+		# the plot area changes: the quantity follows on the next save
+		c.area_from_dimensions = 0
+		c.area = 2
+		doc.save()
+		self.assertAlmostEqual(doc.fertilizers[0].qty_kg, 200)
+		self.assertEqual(doc.fertilizers[0].qty_basis, "100 kg/acre × 2 acre (Well side)")
+
+		# the print and WhatsApp show the plot area used
+		html = frappe.get_print(BASAL, doc.name, PRINT_FORMAT, doc=doc)
+		self.assertIn("100 kg/acre × 2 acre (Well side)", html)
+		from farm_advisory.utils.share import basal_whatsapp_text
+
+		self.assertIn("100 kg/acre × 2 acre (Well side) → 200 kg", basal_whatsapp_text(doc))
+
+		# the live preview returns it for the form
+		out = api.preview_basal_dose(doc.as_json())
+		self.assertIn("100 kg/acre × 2 acre (Well side)", [r.get("qty_basis") for r in out["fertilizers"].values()])
+
+	def test_area_rate_needs_a_plot_area(self):
+		mango = api.get_crop_defaults("Mango")["template"][0]
+		doc = frappe.get_doc(
+			{
+				"doctype": BASAL,
+				"customer": self.customer,
+				"first_name": "Ramesh",
+				"mobile_no": MOBILE,
+				"crops": [{**_crop(1, "Mango", 0), "plants_manual": 1, "plant_count": 100}],
+				"fertilizers": [{**mango, "crop_no": 1, "rate": 100, "rate_unit": "kg / guntha"}],
+			}
+		)
+		with self.assertRaisesRegex(frappe.ValidationError, "enter the plot area on the Crop & Plot tab"):
+			doc.insert()
+
+	def test_print_header_farmer_and_signatures(self):
+		"""Date and number top right, the company's full address, the farmer block and both signatures."""
+		branch = frappe.db.get_value("Branch", {"fa_address": ["is", "set"]}, ["name", "fa_address", "fa_phone"], as_dict=True)
+		doc = frappe.get_doc(
+			{
+				"doctype": BASAL,
+				"customer": self.customer,
+				"first_name": "Ramesh",
+				"last_name": "Patil",
+				"mobile_no": MOBILE,
+				"posting_date": "2026-12-20",
+				"branch": branch.name if branch else None,
+				"crops": [_crop(1, "Mango")],
+				"fertilizers": _template(1, "Mango"),
+			}
+		).insert()
+		self.assertEqual(doc.recommended_by, "Administrator")
+		self.assertEqual(doc.recommended_by_name, frappe.utils.get_fullname("Administrator"))
+		html = frappe.get_print(BASAL, doc.name, PRINT_FORMAT, doc=doc)
+		head = html[html.index('class="head"') : html.index('class="ttl"')]
+		self.assertIn(doc.name, head)
+		self.assertIn("20-12-2026", head)
+		if branch:
+			first_line = branch.fa_address.splitlines()[0].strip()
+			self.assertIn(frappe.utils.escape_html(first_line), head)
+		farmer = html[html.index("Farmer Details") : html.index("Farmer Details") + 900]
+		for text in ("Farmer Name", "Ramesh Patil", "Mobile No.", MOBILE, "Address", "Recommended By", doc.recommended_by_name):
+			self.assertIn(text, farmer)
+		self.assertNotIn("WhatsApp No.", farmer)
+		self.assertIn("Farmer Signature", html)
+		self.assertIn("Recommended By – Signature", html)
+
+		# a record saved before these fields prints its creator
+		frappe.db.set_value(BASAL, doc.name, {"recommended_by": None, "recommended_by_name": None})
+		old = frappe.get_doc(BASAL, doc.name)
+		self.assertIn(frappe.utils.get_fullname(old.owner), frappe.get_print(BASAL, old.name, PRINT_FORMAT, doc=old))
+
 	# 2, 5, 6 ────────────────────────────────────────────────────────
 	def test_three_crops_one_recommendation(self):
 		doc = _three_crops(self.customer).insert()

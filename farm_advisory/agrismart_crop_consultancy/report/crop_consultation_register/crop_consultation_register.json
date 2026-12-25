@@ -5,7 +5,7 @@
  "docstatus": 0,
  "doctype": "Report",
  "is_standard": "Yes",
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-24 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Agrismart Crop Consultancy",
  "name": "Crop Consultation Register",
@@ -23,6 +23,9 @@
   },
   {
    "role": "System Manager"
+  },
+  {
+   "role": "Farm Agronomist"
   }
  ]
 }

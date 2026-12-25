@@ -1,71 +1,86 @@
 {#- Spray Schedule report. Context: r = fa_spray_context(doc).
-    Layout and styles follow reportHTML() in Spray_Schedule_Calculator.html. -#}
+    Same design as the Basal Dose print (basal_dose.html); labels follow the record's report language. -#}
 <style>
-.fa-rpt{--g9:#124a1f;--g7:#1e6b2e;--g1:#e8f4ea;--y:#f6c026;background:#fff;color:#111;
-  font-family:'Noto Sans','Noto Sans Devanagari','Nirmala UI','Mangal','Segoe UI',Arial,sans-serif;
-  font-size:12px;line-height:1.35;max-width:794px;margin:0 auto}
-.fa-rpt *{box-sizing:border-box}
-.fa-rpt .hd{display:flex;gap:14px;align-items:center;border-bottom:3px solid var(--g7);padding-bottom:10px}
-.fa-rpt .hd img{height:68px;width:auto}
-.fa-rpt .hd .co{flex:1}
-.fa-rpt .hd .co b{font-size:17px;color:var(--g9);display:block;letter-spacing:.2px}
-.fa-rpt .hd .co span{display:block;font-size:11px;color:#333}
-.fa-rpt .ttl{text-align:center;font-size:16px;font-weight:800;margin:10px 0 8px;color:var(--g9);
-  background:var(--g1);padding:6px;border-radius:6px}
-.fa-rpt .box{border:1px solid #9db8a3;border-radius:6px;margin-bottom:8px;overflow:hidden}
-.fa-rpt .box h4{margin:0;background:var(--g7);color:#fff;font-size:11.5px;padding:3px 8px}
-.fa-rpt .kv{display:grid;grid-template-columns:1fr 1fr 1fr}
-.fa-rpt .kv div{padding:4px 8px;border-bottom:1px solid #e3ece5;border-right:1px solid #e3ece5;font-size:11.5px}
-.fa-rpt .kv div.w2{grid-column:span 2}.fa-rpt .kv div.w3{grid-column:span 3}
-.fa-rpt .kv small{display:block;color:#5a6a5e;font-size:10px}
-.fa-rpt .kv b{font-size:12px}
-.fa-rpt table{width:100%;border-collapse:collapse;font-size:11px}
-.fa-rpt th{background:var(--g1);border:1px solid #9db8a3;padding:4px;text-align:left;font-size:10.5px}
-.fa-rpt td{border:1px solid #c5d6c9;padding:4px;vertical-align:top}
-.fa-rpt td.r,.fa-rpt th.r{text-align:right}
-.fa-rpt .sh{display:flex;justify-content:space-between;background:#f6fbf6;border:1px solid #9db8a3;
-  border-bottom:0;border-radius:6px 6px 0 0;padding:4px 8px;font-weight:700;color:var(--g9)}
-.fa-rpt tr.st td{background:#f6fbf6;font-weight:700}
-.fa-rpt .gt{background:var(--g9);color:#fff;border-radius:6px;padding:7px 10px;display:flex;
-  justify-content:space-between;font-weight:700;font-size:13px;margin:8px 0}
-.fa-rpt .gt b{color:var(--y)}
-.fa-rpt .note{font-size:10px;color:#444;border-top:1px dashed #999;padding-top:6px;margin-top:6px}
-.fa-rpt .sig{display:flex;justify-content:space-between;margin-top:26px;font-size:11px}
-.fa-rpt .sig div{border-top:1px solid #333;padding-top:3px;min-width:170px;text-align:center}
-.fa-rpt .pk{display:block;color:#355;font-size:10px}
-.fa-rpt .foot{text-align:center;font-size:9.5px;color:#666;margin-top:8px}
-.fa-rpt .blk{margin-bottom:8px}
-.fa-rpt .empty{color:#666;font-style:italic;padding:6px 8px}
-@media print{.fa-rpt tr,.fa-rpt .box,.fa-rpt .gt{break-inside:avoid}
-  .fa-rpt thead{display:table-header-group}
-  .fa-rpt *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.fa-sp{--g:#1f6f43;--g2:#2e8b57;--gl:#e8f5ec;--ink:#1d2b24;--mut:#5d6f65;--line:#d5e2d9;color:var(--ink);
+  font-family:"Segoe UI",'Noto Sans','Noto Sans Devanagari','Nirmala UI','Mangal',Arial,sans-serif;font-size:11px;line-height:1.4;
+  max-width:794px;margin:0 auto;background:#fff}
+.fa-sp *{box-sizing:border-box}
+.fa-sp .hd{display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--g);padding-bottom:8px;margin-bottom:8px}
+.fa-sp .hd img{height:54px;width:auto}
+.fa-sp .hd .co{flex:1}
+.fa-sp .hd h2{margin:0;font-size:16px;color:var(--g)}
+.fa-sp .hd .sub{color:var(--mut);font-size:11px}
+.fa-sp .hd .addr{color:var(--ink);font-size:10.5px}
+.fa-sp .hd .meta{align-self:flex-start;border:1px solid var(--line);border-radius:6px;padding:5px 9px;min-width:150px;font-size:11px}
+.fa-sp .hd .meta div{display:flex;justify-content:space-between;gap:10px}
+.fa-sp .hd .meta small{color:var(--mut);font-weight:600}
+.fa-sp .ttl{text-align:center;text-transform:uppercase;letter-spacing:.3px;font-size:14px;font-weight:800;color:var(--g);
+  background:var(--gl);padding:5px;border-radius:6px;margin:0 0 8px}
+.fa-sp .card{border:1px solid #999;border-radius:8px;padding:8px 10px;margin-bottom:10px;break-inside:avoid}
+.fa-sp .card h3{margin:0 0 6px;color:var(--g);font-size:13px;display:flex;justify-content:space-between;gap:10px}
+.fa-sp .card h3 .when{font-size:11px;color:var(--ink);font-weight:600}
+.fa-sp .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 12px}
+.fa-sp .grid small{display:block;color:var(--mut);font-size:9.5px;font-weight:600}
+.fa-sp .grid .w2{grid-column:span 2}.fa-sp .grid .w3{grid-column:span 3}.fa-sp .grid .w4{grid-column:span 4}
+.fa-sp table{border-collapse:collapse;width:100%;font-size:10px;margin-top:6px}
+.fa-sp th{background:var(--gl);color:var(--g);text-align:left;padding:4px;border:1px solid var(--line)}
+.fa-sp td{padding:3px 4px;border:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.fa-sp table.pr{table-layout:fixed}
+.fa-sp table.pr th{font-size:9px;padding:3px}
+.fa-sp .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.fa-sp .kpi{background:var(--gl);border-radius:6px;padding:5px 7px}
+.fa-sp .kpi b{display:block;font-size:13px;color:var(--g)}
+.fa-sp .kpi span{font-size:9.5px;color:var(--mut)}
+.fa-sp .kpi.big{background:var(--g)}.fa-sp .kpi.big b,.fa-sp .kpi.big span{color:#fff}
+.fa-sp .r{text-align:right}
+.fa-sp .pk{display:block;color:var(--mut);font-size:9px}
+.fa-sp tfoot td{background:var(--gl);font-weight:700;border-top:2px solid var(--g2)}
+.fa-sp .crop-no{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:9px;background:var(--gl);font-size:10px}
+.fa-sp .card .hint{margin:0 0 4px;color:var(--mut);font-size:9.5px}
+.fa-sp .total{border:2px solid var(--g)}
+.fa-sp .total table{font-size:11px}
+.fa-sp .total tfoot td{font-size:13px}
+.fa-sp .note{font-size:10px;color:var(--mut);text-align:center;margin-top:8px}
+.fa-sp .sig{display:flex;justify-content:space-between;gap:40px;margin-top:34px;font-size:11px;break-inside:avoid}
+.fa-sp .sig div{flex:0 0 220px;border-top:1px solid #333;padding-top:4px;text-align:center}
+.fa-sp .sig small{display:block;color:var(--mut)}
+.fa-sp .foot{text-align:center;font-size:9.5px;color:var(--mut);margin-top:6px}
+.fa-sp .card h3,.fa-sp .grid{break-after:avoid;page-break-after:avoid}
+.fa-sp .spray{break-inside:auto}
+.fa-sp thead{display:table-header-group}
+.fa-sp tfoot{break-inside:avoid;break-before:avoid}
+@media print{.fa-sp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.fa-sp tr{break-inside:avoid}}
 </style>
-<div class="fa-rpt">
+<div class="fa-sp">
   <div class="hd">
     {% if r.logo %}<img src="{{ r.logo }}" alt="">{% endif %}
     <div class="co">
-      <b>{{ r.company | e }}</b>
-      {% if r.branch %}
-        {% if r.branch.address %}<span>{{ r.branch.address | e }}</span>{% endif %}
-        <span>{{ r.L.phone }}: {{ r.branch.phone | e }}{% if r.email %}  |  {{ r.email | e }}{% endif %}</span>
-        <span><b style="font-size:11px;color:#124a1f">{{ r.branch.label | e }}</b></span>
-      {% elif r.email %}<span>{{ r.email | e }}</span>{% endif %}
+      <h2>{{ r.company | e }}</h2>
+      {% if r.branch and r.branch.address %}<div class="addr">{{ r.branch.address | e }}</div>{% endif %}
+      {% if r.branch and r.branch.phone %}<div class="sub">{{ r.L.phone }}: {{ r.branch.phone | e }}</div>{% endif %}
+      {% if r.email %}<div class="sub">{{ r.email | e }}</div>{% endif %}
+      {% if r.branch %}<div class="sub"><b>{{ r.branch.label | e }}</b></div>{% endif %}
+    </div>
+    <div class="meta">
+      <div><small>{{ r.L.no }}</small><b>{{ r.doc_name or "Draft" }}</b></div>
+      <div><small>{{ r.L.date }}</small><b>{{ r.date }}</b></div>
     </div>
   </div>
   <div class="ttl">{{ r.L.title }}</div>
 
-  <div class="box"><h4>{{ r.L.farmer }}</h4><div class="kv">
-    {% for k in r.farmer %}<div{% if k.cls %} class="{{ k.cls }}"{% endif %}><small>{{ k.label }}</small><b>{{ (k.value or "–") | e }}</b></div>{% endfor %}
+  <div class="card"><h3>{{ r.L.farmer }}</h3><div class="grid">
+    {% for k in r.farmer %}<div{% if k.cls %} class="{{ k.cls }}"{% endif %}><small>{{ k.label }}</small>{{ (k.value or "—") | e }}</div>{% endfor %}
   </div></div>
 
-  <div class="box"><h4>{{ r.L.crop }}</h4><div class="kv">
-    {% for k in r.crop %}<div{% if k.cls %} class="{{ k.cls }}"{% endif %}><small>{{ k.label }}</small><b>{{ (k.value or "–") | e }}</b></div>{% endfor %}
+  <div class="card"><h3>{{ r.L.crop }}</h3><div class="grid">
+    {% for k in r.crop %}<div{% if k.cls %} class="{{ k.cls }}"{% endif %}><small>{{ k.label }}</small>{{ (k.value or "—") | e }}</div>{% endfor %}
   </div></div>
 
   {% for sp in r.sprays %}
-  <div class="blk">
-    <div class="sh"><span>{{ sp.title }}</span><span>{{ r.L.date }}: {{ sp.date }}</span></div>
-    <table>
+  <div class="card spray">
+    <h3><span><span class="crop-no">{{ sp.title }}</span></span><span class="when">{{ r.L.date }}: {{ sp.date }}</span></h3>
+    <table class="pr">
+      <colgroup><col style="width:4%"><col style="width:12%"><col style="width:17%"><col style="width:10%"><col style="width:11%"><col style="width:9%"><col style="width:15%"><col style="width:11%"><col style="width:11%"></colgroup>
       <thead><tr><th>#</th><th>{{ r.L.category }}</th><th>{{ r.L.product }}</th><th class="r">{{ r.L.dose }}</th>
         <th class="r">{{ r.L.total }}</th><th class="r">{{ r.L.tank }}</th><th>{{ r.L.packs }}</th>
         <th class="r">{{ r.L.rate }}</th><th class="r">{{ r.L.amount }}</th></tr></thead>
@@ -74,18 +89,40 @@
         <tr><td>{{ p.no }}</td><td>{{ p.category | e }}</td><td><b>{{ p.product | e }}</b></td>
           <td class="r">{{ p.dose }}</td><td class="r">{{ p.total }}<span class="pk">{{ p.total_big }}</span></td>
           <td class="r">{{ p.tank }}</td><td>{{ p.packs }}</td><td class="r">{{ p.rate }}</td>
-          <td class="r"><b>{{ p.amount }}</b></td></tr>
+          <td class="r">{{ p.amount }}</td></tr>
       {% else %}
-        <tr><td colspan="9" class="empty">–</td></tr>
+        <tr><td colspan="9" style="color:#5d6f65">–</td></tr>
       {% endfor %}
-        <tr class="st"><td colspan="8" class="r">{{ r.L.spray_total }}</td><td class="r">{{ sp.total }}</td></tr>
       </tbody>
+      <tfoot><tr><td colspan="8">{{ r.L.spray_total }}</td><td class="r">{{ sp.total }}</td></tr></tfoot>
     </table>
   </div>
   {% endfor %}
 
-  <div class="gt"><span>{{ r.L.grand }}</span><span><b>{{ r.grand }}</b></span></div>
-  <div class="note">{{ r.L.pack_value }}: <b>{{ r.grand_pack }}</b>. {{ r.L.disclaimer }}</div>
-  <div class="sig"><div>{{ r.L.sign_farmer }}</div><div>{{ r.L.sign_company }}</div></div>
+  <div class="card total"><h3>{{ r.L.summary }}</h3>
+    <table>
+      <thead><tr><th>{{ r.L.spray }}</th><th>{{ r.L.date }}</th><th class="r">{{ r.L.products }}</th><th class="r">{{ r.L.amount }}</th></tr></thead>
+      <tbody>
+      {% for sp in r.sprays %}
+        <tr><td>{{ sp.title }}</td><td>{{ sp.date }}</td><td class="r">{{ sp.rows | length }}</td><td class="r"><b>{{ sp.total }}</b></td></tr>
+      {% else %}<tr><td colspan="4">–</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="3">{{ r.L.grand }}</td><td class="r">{{ r.grand }}</td></tr></tfoot>
+    </table>
+    <div class="kpis">
+      <div class="kpi"><b>{{ r.sprays | length }}</b><span>{{ r.L.sprays_count }}</span></div>
+      <div class="kpi"><b>{{ r.kpi.water }}</b><span>{{ r.L.water_per_spray }}</span></div>
+      <div class="kpi"><b>{{ r.kpi.tanks }}</b><span>{{ r.L.tanks_per_spray }}</span></div>
+      <div class="kpi"><b>{{ r.kpi.products }}</b><span>{{ r.L.products }}</span></div>
+      <div class="kpi big"><b>{{ r.grand }}</b><span>{{ r.L.grand }}</span></div>
+    </div>
+    <p class="hint" style="margin-top:6px">{{ r.L.pack_value }}: <b>{{ r.grand_pack }}</b></p>
+  </div>
+
+  <div class="sig">
+    <div>{{ r.L.sign_farmer }}<small>{{ r.farmer_name | e }}</small></div>
+    <div>{{ r.L.sign_recommended }}<small>{{ r.recommended_by | e }}</small></div>
+  </div>
+  <div class="note">{{ r.L.disclaimer }}</div>
   <div class="foot">{{ r.L.generated }} {{ r.generated_on }}{% if r.doc_name %} • {{ r.doc_name }}{% endif %}{% if r.tagline %} • {{ r.tagline | e }}{% endif %}</div>
 </div>

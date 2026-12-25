@@ -10,6 +10,9 @@
   "branch",
   "header_cb",
   "report_language",
+  "crop_consultation",
+  "recommended_by",
+  "recommended_by_name",
   "farmer_section",
   "customer",
   "first_name",
@@ -24,6 +27,7 @@
   "pin_code",
   "farmer_cb2",
   "mobile_no",
+  "farmer_category",
   "whatsapp_same_as_mobile",
   "whatsapp_no",
   "email_id",
@@ -87,8 +91,8 @@
    "fieldname": "naming_series",
    "fieldtype": "Select",
    "label": "Series",
-   "options": "SPS-.YYYY.-",
-   "default": "SPS-.YYYY.-",
+   "options": "SPS-.FYS.-",
+   "default": "SPS-.FYS.-",
    "reqd": 1,
    "hidden": 1
   },
@@ -116,8 +120,32 @@
    "fieldtype": "Select",
    "label": "Language / भाषा",
    "options": "English + Marathi\nEnglish\nMarathi",
-   "default": "English + Marathi",
+   "default": "English",
    "description": "Language of this form's labels, the report and the WhatsApp message."
+  },
+  {
+   "fieldname": "crop_consultation",
+   "fieldtype": "Link",
+   "label": "Crop Consultation",
+   "options": "Crop Consultation",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "The visit this schedule was created from."
+  },
+  {
+   "fieldname": "recommended_by",
+   "fieldtype": "Link",
+   "label": "Recommended By",
+   "options": "User",
+   "default": "__user",
+   "description": "Prints in the farmer details and signs the schedule."
+  },
+  {
+   "fieldname": "recommended_by_name",
+   "fieldtype": "Data",
+   "label": "Recommended By (Name)",
+   "fetch_from": "recommended_by.full_name",
+   "read_only": 1
   },
   {
    "fieldname": "farmer_section",
@@ -206,6 +234,13 @@
    "options": "Phone",
    "in_list_view": 1,
    "length": 10
+  },
+  {
+   "fieldname": "farmer_category",
+   "fieldtype": "Select",
+   "label": "Farmer Category",
+   "options": "\nSmall\nMarginal\nLarge",
+   "description": "Filled from the farmer's latest Crop Consultation (worked out from total farm area)."
   },
   {
    "fieldname": "whatsapp_same_as_mobile",
@@ -521,7 +556,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-24 12:57:03.479853",
  "modified_by": "Administrator",
  "module": "Farm Advisory",
  "name": "Spray Schedule",
@@ -556,6 +591,17 @@
    "create": 1,
    "read": 1,
    "write": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1
+  },
+  {
+   "role": "Farm Agronomist",
+   "read": 1,
+   "write": 1,
+   "create": 1,
    "print": 1,
    "email": 1,
    "export": 1,

@@ -117,7 +117,7 @@ Installing (or `bench migrate`) creates the roles, custom fields and
 permissions and seeds the reference master data. Seeding is idempotent and
 never overwrites records you have edited.
 
-**PDF / WhatsApp sharing** uses Frappe v16's Chrome PDF generator. On each
+**PDF download** uses Frappe v16's Chrome PDF generator. On each
 server, install Chromium and the libraries and font it needs:
 
 ```bash
@@ -222,9 +222,7 @@ Advisors also get read/write/create on Customer and read on Branch.
 ### Sharing and export
 
 * **Print / Download PDF**: the A4 print formats above. The Spray report follows the record's *Language* (English, Marathi, or both). The Basal report is in English, as in the prototype. The Basal form does not show the report: it appears only in print preview, print and PDF.
-* **WhatsApp**:
-  * Where the browser can share files (most mobile browsers over HTTPS), the PDF goes through the device share sheet.
-  * Otherwise the PDF is downloaded and WhatsApp opens with the message text, and the user attaches the file. `wa.me` links cannot carry attachments, and the dialog says so.
+* **WhatsApp**: messages are sent through the Frappe WhatsApp app, so the forms have no WhatsApp button of their own. **Report → Copy Text** copies the ready message (farmer, crop, products, doses) to paste there. On a Crop Consultation still in Draft, it asks first.
 * **Excel / CSV** (Basal): UTF-8 with a BOM, so Excel shows Marathi correctly. Columns are the same as the prototype's export.
 * **Import Old Calculator File** (Basal, on new records): loads a JSON file saved by the HTML calculator's "Save" button.
 

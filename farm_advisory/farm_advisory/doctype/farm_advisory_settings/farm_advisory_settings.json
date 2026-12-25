@@ -70,7 +70,7 @@
    "fieldtype": "Select",
    "label": "Default Spray Report Language",
    "options": "English + Marathi\nEnglish\nMarathi",
-   "default": "English + Marathi"
+   "default": "English"
   },
   {
    "fieldname": "default_bag_rounding",
@@ -97,7 +97,7 @@
   }
  ],
  "links": [],
- "modified": "2026-10-23 10:00:00.000000",
+ "modified": "2026-12-24 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Farm Advisory",
  "name": "Farm Advisory Settings",
@@ -123,6 +123,10 @@
   },
   {
    "role": "Farm Advisor",
+   "read": 1
+  },
+  {
+   "role": "Farm Agronomist",
    "read": 1
   }
  ],

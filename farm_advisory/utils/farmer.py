@@ -9,6 +9,7 @@ import re
 
 import frappe
 from frappe import _
+from frappe.utils import flt
 
 # Customer custom field -> document field
 CUSTOMER_FIELD_MAP = {
@@ -40,6 +41,21 @@ def clean_mobile(value, label):
 
 class FarmerMixin:
 	"""Validation shared by both calculator documents."""
+
+	def set_print_defaults(self):
+		"""Branch (its address heads the print) and who recommended it (signs the print)."""
+		if self.meta.has_field("branch") and not self.get("branch"):
+			branch = frappe.db.get_single_value("Farm Advisory Settings", "default_branch")
+			if branch and frappe.db.exists("Branch", branch):
+				self.branch = branch
+		if self.meta.has_field("recommended_by"):
+			if not self.recommended_by:
+				self.recommended_by = self.owner or frappe.session.user
+			if self.recommended_by and not self.recommended_by_name:
+				self.recommended_by_name = frappe.utils.get_fullname(self.recommended_by)
+		if self.meta.has_field("farmer_category") and self.doctype != "Crop Consultation":
+			if not self.get("farmer_category") and self.get("customer"):
+				self.farmer_category = latest_farmer_category(self.customer)
 
 	def set_farmer_fields(self):
 		for f in ("first_name", "middle_name", "last_name"):
@@ -217,9 +233,85 @@ def _split_name(full):
 	return parts[0], " ".join(parts[1:-1]), parts[-1]
 
 
+# Farmer fields the calculators share; the last visit fills any the Customer lacks.
+FARMER_KEYS = (
+	"first_name",
+	"middle_name",
+	"last_name",
+	"village",
+	"taluka",
+	"district",
+	"state",
+	"pin_code",
+	"landmark",
+	"mobile_no",
+	"whatsapp_no",
+	"email_id",
+)
+FARMER_DOCTYPES = ("Crop Consultation", "Spray Schedule", "Basal Dose Recommendation")
+
+# Farmer category: the client's business rule (Agrismart Drip Design), by total land in R (are).
+# 1 R = 100 m², so 100 R = 1 ha. Note the order differs from the government's
+# (marginal < 1 ha, small 1–2 ha): this follows the client as agreed on 2026-12-24.
+FARMER_CATEGORIES = {"Small": "अल्प भूधारक", "Marginal": "अत्यल्प भूधारक", "Large": "बहुभूधारक"}
+
+
+def farmer_category_by_r(r):
+	r = flt(r)
+	if r <= 0:
+		return ""
+	return "Small" if r <= 100 else "Marginal" if r <= 200 else "Large"
+
+
+def latest_farmer_category(customer, exclude=None):
+	"""Category on the farmer's most recent Crop Consultation that has one."""
+	if not customer:
+		return ""
+	filters = {"customer": customer, "farmer_category": ["is", "set"]}
+	if exclude:
+		filters["name"] = ["!=", exclude]
+	rows = frappe.get_all("Crop Consultation", filters=filters, fields=["farmer_category"],
+		order_by="visit_date desc, modified desc", limit=1)
+	return rows[0].farmer_category if rows else ""
+
+
+def _contact_values(customer, primary_contact=None):
+	"""Mobile / email from the Customer's primary (or default) Contact."""
+	from frappe.contacts.doctype.contact.contact import get_default_contact
+
+	contact = primary_contact or get_default_contact("Customer", customer)
+	if not contact:
+		return {}
+	c = frappe.db.get_value("Contact", contact, ["mobile_no", "phone", "email_id"], as_dict=True) or {}
+	return {"mobile_no": c.get("mobile_no") or c.get("phone"), "email_id": c.get("email_id")}
+
+
+def _last_record(customer, exclude_doctype=None, exclude_name=None):
+	"""The farmer's most recently changed calculator record the user may read."""
+	best = None
+	for dt in FARMER_DOCTYPES:
+		if not frappe.db.exists("DocType", dt) or not frappe.has_permission(dt, "read"):
+			continue
+		meta = frappe.get_meta(dt)
+		fields = ["name", "modified", *[k for k in FARMER_KEYS if meta.has_field(k)]]
+		filters = {"customer": customer}
+		if dt == exclude_doctype and exclude_name:
+			filters["name"] = ["!=", exclude_name]
+		rows = frappe.get_list(dt, filters=filters, fields=fields, order_by="modified desc", limit=1)
+		if rows and (not best or rows[0].modified > best[1].modified):
+			best = (dt, rows[0])
+	return best
+
+
 @frappe.whitelist()
-def get_farmer_details(customer):
-	"""Values to pre-fill on a calculator when a Customer is chosen."""
+def get_farmer_details(customer, doctype=None, name=None):
+	"""Values to pre-fill on a calculator when a Customer is chosen.
+
+	The Customer's own fields come first; mobile / email fall back to its
+	Contact and Address; anything still blank (village, landmark, ...) comes
+	from the farmer's most recent saved visit (``doctype`` / ``name`` is the
+	form being filled, left out of that search). ``_filled_from`` names it.
+	"""
 	frappe.has_permission("Customer", "read", customer, throw=True)
 	c = frappe.get_doc("Customer", customer)
 	out = {doc_f: c.get(cust_f) for cust_f, doc_f in CUSTOMER_FIELD_MAP.items() if c.get(cust_f)}
@@ -228,11 +320,39 @@ def get_farmer_details(customer):
 		out.update(first_name=first, middle_name=middle, last_name=last)
 	out["mobile_no"] = c.mobile_no
 	out["email_id"] = c.email_id
-	if out.get("whatsapp_no") and out["whatsapp_no"] != c.mobile_no:
-		out["whatsapp_same_as_mobile"] = 0
+	if not (out["mobile_no"] and out["email_id"]):
+		for k, v in _contact_values(customer, c.get("customer_primary_contact")).items():
+			out[k] = out.get(k) or v
 	# The address always comes back (possibly empty), so switching to another
 	# farmer never leaves the previous farmer's address on the form.
 	out.update(_address_values(customer, out))
+	address = out.get("customer_address")
+	if address and not (out["mobile_no"] and out["email_id"]):
+		a = frappe.db.get_value("Address", address, ["phone", "email_id"], as_dict=True) or {}
+		out["mobile_no"] = out["mobile_no"] or a.get("phone")
+		out["email_id"] = out["email_id"] or a.get("email_id")
+	if out.get("mobile_no"):
+		try:
+			out["mobile_no"] = clean_mobile(out["mobile_no"], "Mobile Number")
+		except frappe.ValidationError:
+			pass  # leave an odd number for the advisor to correct on the form
+	last = _last_record(customer, doctype, name)
+	if last:
+		dt, row = last
+		used = False
+		for k in FARMER_KEYS:
+			if not out.get(k) and row.get(k):
+				out[k] = row[k]
+				used = True
+		if used:
+			out["_filled_from"] = f"{dt} {row.name}"
+	if doctype and doctype != "Crop Consultation":
+		# always returned (possibly empty) so a switched farmer never keeps the last one's category
+		out["farmer_category"] = latest_farmer_category(customer)
+	if not out.get("address_display") and not address:
+		out["address_display"] = _masters_text(out)
+	if out.get("whatsapp_no") and out["whatsapp_no"] != out.get("mobile_no"):
+		out["whatsapp_same_as_mobile"] = 0
 	return out
 
 

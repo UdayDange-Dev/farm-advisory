@@ -34,6 +34,9 @@ AREA_UNITS = {
 # metres per length / spacing unit
 LENGTH_UNITS = {"Feet": M_PER_FOOT, "Metre": 1.0}
 
+# litres per minute per flow unit (pump discharge)
+FLOW_UNITS = {"LPS": 60.0, "LPM": 1.0, "LPH": 1 / 60}
+
 DEFAULT_AREA_UNIT = "Acre"
 DEFAULT_LENGTH_UNIT = "Feet"
 
@@ -59,6 +62,11 @@ def from_sq_m(area_sq_m, unit):
 def convert_area(area, from_unit, to_unit):
 	"""Convert once, through square metres (never chain unit to unit)."""
 	return from_sq_m(to_sq_m(area, from_unit), to_unit)
+
+
+def to_lpm(flow, unit):
+	"""A discharge in LPS / LPM / LPH as litres per minute (unknown unit: LPM)."""
+	return num(flow) * FLOW_UNITS.get(unit or "LPM", 1.0)
 
 
 def to_m(length, unit):

@@ -134,6 +134,10 @@ function render_crop_cards(frm) {
 	const crops = sorted_crops(frm);
 	const btn = (action, label, cls = "btn-default", data = "") =>
 		`<button type="button" class="btn btn-xs ${cls}" data-action="${action}" ${data}>${label}</button>`;
+	// icon-only row actions; the label stays as the tooltip and for screen readers
+	const icon_btn = (action, icon, label, cls = "", data = "") =>
+		`<button type="button" class="btn btn-xs btn-default fa-cc-icon ${cls}" data-action="${action}" ${data}
+			title="${label}" aria-label="${label}">${frappe.utils.icon(icon, "sm")}</button>`;
 	const add_crop_btn = edit
 		? `<button type="button" class="btn btn-sm btn-primary" data-action="add-crop">
 			${frappe.utils.icon("add", "xs")} ${__("Add Crop")}</button>` : "";
@@ -159,7 +163,8 @@ function render_crop_cards(frm) {
 			? `${cc_num(c.row_spacing, 4)} × ${cc_num(c.plant_spacing, 4)} ${cc_esc(__(c.spacing_unit || "Feet"))}` : "—";
 		const details = [
 			[__("Variety"), cc_esc(variety_label(c))],
-			[__("Area"), `${cc_num(c.area, 4)} ${cc_esc(__(c.area_unit || "Acre"))}`],
+			[__("Area"), `${cc_num(c.area, 4)} ${cc_esc(__(c.area_unit || "Acre"))}`
+				+ (c.plot_name ? ` · ${cc_esc(c.plot_name)}` : "")],
 			[__("Spacing (row × plant)"), spacing],
 			[__("Plant Count"), plants],
 			[__("Dose per Plant"), `${cc_num(c.dose_gm_per_plant)} gm`],
@@ -171,16 +176,17 @@ function render_crop_cards(frm) {
 				? `<div class="fa-cc-strong">${cc_esc(r.fertilizer_name || r.fertilizer)}</div>`
 				: `<div class="fa-cc-muted">${__("No fertilizer chosen")}</div>`}
 				${r.contains ? `<div class="fa-cc-muted">${cc_esc(r.contains)}</div>` : ""}</td>
-			<td class="r" ${cc_label(__("Rate"))}>${cc_num(r.rate, 4)}</td>
+			<td class="r" ${cc_label(__("Dose"))}>${cc_num(r.rate, 4)}</td>
 			<td class="nowrap" ${cc_label(__("Unit"))}>${cc_esc(__(r.rate_unit || "gm / plant"))}</td>
-			<td class="r" ${cc_label(__("Quantity (kg)"))}>${cc_num(r.qty_kg, 3)}</td>
+			<td class="r" ${cc_label(__("Quantity (kg)"))}>${cc_num(r.qty_kg, 3)}
+				${r.qty_basis ? `<div class="fa-cc-muted fa-cc-basis" title="${__("Calculated As")}">${cc_esc(r.qty_basis)}</div>` : ""}</td>
 			<td class="r" ${cc_label(__("Pack (kg)"))}>${cc_num(r.pack_kg)}</td>
 			<td class="r" ${cc_label(__("Bags"))}>${cc_num(r.bags)}</td>
 			<td class="r nowrap" ${cc_label(__("Cost / Bag"))}>${cc_money(r.cost_per_bag)}</td>
 			<td class="r nowrap fa-cc-strong" ${cc_label(__("Amount"))}>${cc_money(r.amount)}</td>
 			${edit ? `<td class="nowrap fa-cc-wide"><div class="fa-cc-row-actions">
-				${btn("edit-fert", __("Edit"), "btn-default", `data-row="${cc_esc(r.name)}"`)}
-				${btn("delete-fert", __("Delete"), "btn-default", `data-row="${cc_esc(r.name)}"`)}</div></td>` : ""}
+				${icon_btn("edit-fert", "edit", __("Edit"), "", `data-row="${cc_esc(r.name)}"`)}
+				${icon_btn("delete-fert", "trash-2", __("Delete"), "fa-cc-danger", `data-row="${cc_esc(r.name)}"`)}</div></td>` : ""}
 		</tr>`).join("") : `<tr><td colspan="${edit ? 10 : 9}" class="fa-cc-none">
 			${__("No fertilizer rows for {0} yet.", [name])}
 			${edit ? __("Use Add Fertilizer or Load Template.") : ""}</td></tr>`;
@@ -200,7 +206,7 @@ function render_crop_cards(frm) {
 			<dl class="fa-cc-details">${details.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
 			<div class="fa-cc-table-wrap"><table class="fa-cc-table">
 				<caption class="sr-only">${__("{0} fertilizer recommendations", [name])}</caption>
-				<thead><tr><th>#</th><th>${__("Fertilizer")}</th><th class="r">${__("Rate")}</th><th>${__("Unit")}</th>
+				<thead><tr><th>#</th><th>${__("Fertilizer")}</th><th class="r">${__("Dose")}</th><th>${__("Unit")}</th>
 					<th class="r">${__("Quantity (kg)")}</th><th class="r">${__("Pack (kg)")}</th><th class="r">${__("Bags")}</th>
 					<th class="r">${__("Cost / Bag")}</th><th class="r">${__("Amount")}</th>${edit ? "<th></th>" : ""}</tr></thead>
 				<tbody>${body}</tbody>
@@ -257,83 +263,185 @@ function render_crop_cards(frm) {
 	render_plot_details(frm);
 }
 
-// ── Crop Details / Plot Details tabs ──────────────────────────────────
-// Both show the same crop rows as the fertilizer cards, split by subject:
-// what is grown (crop, variety, planting) and where (plot, area, spacing,
-// plants). Figures such as area in m² and the plant count are the server's.
+// ── Crop & Plot tab ───────────────────────────────────────────────────
+// Laid out like Spray Schedule's Crop & Plot tab, with real form fields:
+// "Crop Details" (crop, variety, date of plantation) and "Area, Spacing &
+// Plants" (area, spacing, plant count). A recommendation can hold several
+// crops, so each crop gets its own block of these fields. The fields edit the
+// same crops table the server calculates; area in acres, crop age and the
+// automatic plant count shown here are the server's figures.
 
-function cc_table(head, rows, empty) {
-	return `<div class="fa-cc-table-wrap"><table class="fa-cc-table">
-		<thead><tr>${head.map(([h, cls]) => `<th class="${cls || ""}">${h}</th>`).join("")}</tr></thead>
-		<tbody>${rows || `<tr><td colspan="${head.length}" class="fa-cc-none">${empty}</td></tr>`}</tbody>
-	</table></div>`;
+const BD_FIELDS = {
+	crop: () => ({ fieldtype: "Link", options: "Farm Crop", label: __("Crop"),
+		get_query: () => ({ filters: { used_in_basal: 1 } }) }),
+	variety: (c) => ({ fieldtype: "Link", options: "Farm Crop Variety", label: __("Variety"),
+		get_query: () => ({ filters: { crop: c.crop || "", used_in_basal: 1 } }) }),
+	plantation_date: () => ({ fieldtype: "Date", label: __("Date of Plantation") }),
+	plot_name: () => ({ fieldtype: "Data", label: __("Plot / Field Name") }),
+	area: () => ({ fieldtype: "Float", label: __("Area"), non_negative: 1 }),
+	area_unit: () => ({ fieldtype: "Select", label: __("Area Unit"), options: select_options(BASAL_CROP_DF("area_unit")) }),
+	area_from_dimensions: () => ({ fieldtype: "Check", label: __("Calculate area from length × width") }),
+	spacing_unit: () => ({ fieldtype: "Select", label: __("Spacing Unit"), options: select_options(BASAL_CROP_DF("spacing_unit")) }),
+	row_spacing: () => ({ fieldtype: "Float", label: __("Row Spacing"), non_negative: 1 }),
+	plant_spacing: () => ({ fieldtype: "Float", label: __("Plant Spacing"), non_negative: 1 }),
+	plot_length: () => ({ fieldtype: "Float", label: __("Plot Length"), non_negative: 1 }),
+	plot_width: () => ({ fieldtype: "Float", label: __("Plot Width"), non_negative: 1,
+		description: __("Length and width use the spacing unit.") }),
+	plant_count: () => ({ fieldtype: "Int", label: __("No. of Plants (Area ÷ Spacing)"), non_negative: 1,
+		description: __("Calculated automatically; typing a number switches to manual.") }),
+	plants_manual: () => ({ fieldtype: "Check", label: __("Plant count entered manually"),
+		description: __("Untick to return to the automatic count.") }),
+};
+
+// column layout of each block, as on Spray Schedule
+const BD_LAYOUT = [
+	{ key: "crop", title: __("Crop Details"), cols: [["crop", "variety", "plantation_date"], ["@crop_age", "plot_name"]] },
+	{ key: "plot", title: __("Area, Spacing & Plants"),
+	  note: __("Plants = Area ÷ (row × plant spacing), to the nearest whole plant. Crop age is counted to the recommendation date."),
+	  cols: [["area", "area_unit", "@area_acre", "area_from_dimensions"],
+		["spacing_unit", "row_spacing", "plant_spacing", "plot_length", "plot_width"],
+		["plant_count", "plants_manual"]] },
+];
+
+const BD_STATIC = {
+	crop_age: (c) => ({ label: __("Crop Age"), value: c.crop_age || "—" }),
+	area_acre: (c) => ({ label: __("Area (acre)"), value: cc_num(c.area_acre, 4) }),
+};
+
+const BD_CSS = `
+.fa-bd { display: flex; flex-direction: column; gap: 18px; }
+.fa-bd-crop { border: 1px solid var(--border-color); border-radius: var(--border-radius-md, 8px); }
+.fa-bd-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+	padding: 10px 16px; border-bottom: 1px solid var(--border-color); background: var(--subtle-fg, var(--control-bg)); }
+.fa-bd-head h4 { margin: 0; font-size: var(--text-lg, 16px); font-weight: 600; }
+.fa-bd-sub { padding: 14px 16px 4px; }
+.fa-bd-sub + .fa-bd-sub { border-top: 1px solid var(--border-color); }
+.fa-bd-sub h5 { margin: 0 0 6px; font-size: var(--text-base, 14px); font-weight: 600; color: var(--heading-color, var(--text-color)); }
+.fa-bd-note { color: var(--text-muted); font-size: var(--text-sm, 12px); margin-bottom: 10px; }
+.fa-bd-static .control-value { min-height: 32px; }
+.fa-bd .tooltip-content { display: none !important; }
+`;
+
+function bd_value(c, f) {
+	const v = c[f];
+	if (["area", "row_spacing", "plant_spacing", "plot_length", "plot_width"].includes(f)) return flt(v);
+	if (["plant_count", "area_from_dimensions", "plants_manual"].includes(f)) return cint(v);
+	return v == null ? "" : v;
+}
+
+function bd_visible(c, f) {
+	if (f === "plot_length" || f === "plot_width") return !!cint(c.area_from_dimensions);
+	return true;
+}
+
+/** A field of crop ``c`` changed on the tab: update the row, then let the server recalculate. */
+function bd_on_change(frm, c, f, v) {
+	// rows are replaced on save and reload: always edit the row the form holds now
+	c = (frm.doc.crops || []).find((x) => x.name === c.name) || c;
+	if (f === "crop") {
+		if ((v || "") === (c.crop || "")) return;
+		c.crop = v || "";
+		frm.dirty();
+		apply_crop(frm, c);
+		render_crop_cards(frm);
+		return;
+	}
+	if (JSON.stringify(bd_value({ [f]: v }, f)) === JSON.stringify(bd_value(c, f))) return;
+	c[f] = bd_value({ [f]: v }, f);
+	if (f === "plant_count") c.plants_manual = 1;
+	changed(frm, "crops");
+}
+
+function bd_signature(frm) {
+	return JSON.stringify([crop_cards_editable(frm),
+		sorted_crops(frm).map((c) => [c.name, c.crop_no, cint(c.area_from_dimensions)])]);
 }
 
 function render_crop_details(frm) {
 	const field = frm.get_field("crop_details_html");
 	if (!field || !field.$wrapper) return;
+	frappe.dom.set_style(BD_CSS, "fa-bd-crop-plot-style");
+	const sig = bd_signature(frm);
+	if (frm.__bd_sig === sig && frm.__bd_wrapper === field.$wrapper.get(0)) return bd_update(frm);
+	frm.__bd_sig = sig;
+	frm.__bd_wrapper = field.$wrapper.get(0);
+	frm.__bd_controls = [];
+
 	const edit = crop_cards_editable(frm);
-	const btn = (action, label, data) =>
-		`<button type="button" class="btn btn-xs btn-default" data-action="${action}" ${data}>${label}</button>`;
-	const rows = sorted_crops(frm).map((c) => {
+	const crops = sorted_crops(frm);
+	const $root = $(`<div class="fa-bd"></div>`);
+	if (!crops.length) {
+		$root.append(`<div class="fa-cc-muted">${__("No crops added yet.")}</div>`);
+	}
+	crops.forEach((c) => {
 		const no = `data-crop-no="${c.crop_no}"`;
-		return `<tr>
-			<td class="fa-cc-n">${c.crop_no}</td>
-			<td class="fa-cc-wide fa-cc-strong">${cc_esc(crop_title(c))}</td>
-			<td ${cc_label(__("Variety"))}>${cc_esc(variety_label(c))}</td>
-			<td class="nowrap" ${cc_label(__("Planting Date"))}>${c.plantation_date ? frappe.datetime.str_to_user(c.plantation_date) : "—"}</td>
-			<td ${cc_label(__("Crop Age"))}>${cc_esc(c.crop_age || "—")}</td>
-			${edit ? `<td class="nowrap fa-cc-wide"><div class="fa-cc-row-actions">
-				${btn("edit-crop", __("Edit Crop"), no)}${btn("remove-crop", __("Remove"), no)}</div></td>` : ""}
-		</tr>`;
-	}).join("");
-	const head = [["#"], [__("Crop")], [__("Variety")], [__("Planting Date")], [__("Crop Age")]];
-	if (edit) head.push([""]);
-	field.$wrapper.html(`<div class="fa-cc"><section class="fa-cc-block">
-		<h4>${__("Crops in this Recommendation")}</h4>
-		<p class="fa-cc-muted">${__("Each crop has its own plot (next tab) and its own fertilizer table (last tab). Crop age is counted to the recommendation date.")}</p>
-		${cc_table(head, rows, __("No crops added yet."))}
-		${edit ? `<div><button type="button" class="btn btn-sm btn-primary" data-action="add-crop">
-			${frappe.utils.icon("add", "xs")} ${__("Add Crop")}</button></div>` : ""}
-	</section></div>`);
+		const $crop = $(`<section class="fa-bd-crop" ${no}>
+			<header class="fa-bd-head"><h4>${__("Crop {0}", [c.crop_no])} — ${cc_esc(crop_title(c))}</h4>
+				${edit ? `<div class="fa-cc-actions">
+					<button type="button" class="btn btn-xs btn-default" data-action="template" ${no}>${__("Load Template")}</button>
+					<button type="button" class="btn btn-xs btn-default fa-cc-danger" data-action="remove-crop" ${no}>${__("Remove Crop")}</button>
+				</div>` : ""}</header></section>`);
+		BD_LAYOUT.forEach((block) => {
+			const $sub = $(`<div class="fa-bd-sub" data-block="${block.key}"><h5>${block.title}</h5>
+				${block.note ? `<div class="fa-bd-note">${block.note}</div>` : ""}<div class="row"></div></div>`);
+			const width = Math.floor(12 / block.cols.length);
+			block.cols.forEach((col) => {
+				const $col = $(`<div class="col-sm-${width}"></div>`).appendTo($sub.find(".row"));
+				col.forEach((f) => {
+					if (f.startsWith("@")) {
+						const key = f.slice(1);
+						const s = BD_STATIC[key](c);
+						$col.append(`<div class="frappe-control fa-bd-static" data-static="${key}">
+							<div class="form-group"><div class="clearfix"><label class="control-label">${s.label}</label></div>
+							<div class="control-value like-disabled-input">${cc_esc(s.value)}</div></div></div>`);
+						return;
+					}
+					if (!bd_visible(c, f)) return;
+					const df = { ...BD_FIELDS[f](c), fieldname: `bd_${c.crop_no}_${f}`, read_only: edit ? 0 : 1 };
+					const control = frappe.ui.form.make_control({
+						df: { ...df, onchange() { bd_on_change(frm, c, f, control.get_value()); } },
+						parent: $col,
+						render_input: true,
+					});
+					control.set_input(bd_value(c, f));
+					control.refresh();
+					frm.__bd_controls.push({ control, crop: c, field: f });
+				});
+			});
+			$crop.append($sub);
+		});
+		$root.append($crop);
+	});
+	if (edit) {
+		$root.append(`<div><button type="button" class="btn btn-sm btn-primary" data-action="add-crop">
+			${frappe.utils.icon("add", "xs")} ${__("Add Crop")}</button></div>`);
+	}
+	field.$wrapper.empty().append($root);
 	bind_crop_cards(frm, field.$wrapper);
 }
 
+/** Same crops as last time: refresh the values in place, so typing keeps its focus. */
+function bd_update(frm) {
+	const active = document.activeElement;
+	(frm.__bd_controls || []).forEach(({ control, crop, field }) => {
+		const row = (frm.doc.crops || []).find((x) => x.name === crop.name) || crop;
+		if (control.$wrapper && control.$wrapper.get(0).contains(active)) return;
+		const now = bd_value(row, field);
+		if (JSON.stringify(control.get_value() ?? "") !== JSON.stringify(now ?? "")) control.set_input(now);
+	});
+	const field = frm.get_field("crop_details_html");
+	sorted_crops(frm).forEach((c) => {
+		const $crop = field.$wrapper.find(`.fa-bd-crop[data-crop-no="${c.crop_no}"]`);
+		$crop.find(".fa-bd-head h4").text(`${__("Crop {0}", [c.crop_no])} — ${crop_title(c)}`);
+		Object.keys(BD_STATIC).forEach((key) =>
+			$crop.find(`[data-static="${key}"] .control-value`).text(BD_STATIC[key](c).value));
+	});
+}
+
+/** The plots now sit inside each crop block above; the old Plot Details table is not shown. */
 function render_plot_details(frm) {
 	const field = frm.get_field("plot_details_html");
-	if (!field || !field.$wrapper) return;
-	const edit = crop_cards_editable(frm);
-	const rows = sorted_crops(frm).map((c) => {
-		const unit = cc_esc(__(c.spacing_unit || "Feet"));
-		const dims = c.area_from_dimensions && flt(c.plot_length) && flt(c.plot_width)
-			? `${cc_num(c.plot_length, 4)} × ${cc_num(c.plot_width, 4)} ${unit}` : "—";
-		const spacing = flt(c.row_spacing) && flt(c.plant_spacing)
-			? `${cc_num(c.row_spacing, 4)} × ${cc_num(c.plant_spacing, 4)} ${unit}` : "—";
-		const plants = c.plants_manual ? __("{0} (entered)", [cc_num(c.plant_count, 0)])
-			: __("{0} (from area and spacing)", [cc_num(c.plant_count, 0)]);
-		return `<tr>
-			<td class="fa-cc-n">${c.crop_no}</td>
-			<td class="fa-cc-wide"><div class="fa-cc-strong">${cc_esc(crop_title(c))}</div>
-				${c.plot_name ? `<div class="fa-cc-muted">${cc_esc(c.plot_name)}</div>` : ""}</td>
-			<td class="r nowrap" ${cc_label(__("Area"))}>${cc_num(c.area, 4)} ${cc_esc(__(c.area_unit || "Acre"))}</td>
-			<td class="r nowrap" ${cc_label(__("Area (m²)"))}>${cc_num(c.area_sq_m, 2)}</td>
-			<td class="r nowrap" ${cc_label(__("Area (acre)"))}>${cc_num(c.area_acre, 4)}</td>
-			<td class="nowrap" ${cc_label(__("Length × Width"))}>${dims}</td>
-			<td class="nowrap" ${cc_label(__("Spacing (row × plant)"))}>${spacing}</td>
-			<td ${cc_label(__("Plant Count"))}>${plants}</td>
-			${edit ? `<td class="nowrap"><button type="button" class="btn btn-xs btn-default" data-action="edit-plot"
-				data-crop-no="${c.crop_no}">${__("Edit Plot")}</button></td>` : ""}
-		</tr>`;
-	}).join("");
-	const head = [["#"], [__("Crop / Plot")], [__("Area"), "r"], [__("Area (m²)"), "r"], [__("Area (acre)"), "r"],
-		[__("Length × Width")], [__("Spacing (row × plant)")], [__("Plant Count")]];
-	if (edit) head.push([""]);
-	field.$wrapper.html(`<div class="fa-cc"><section class="fa-cc-block">
-		<h4>${__("Plot Measurements")}</h4>
-		<p class="fa-cc-muted">${__("Plants = plot area ÷ (row spacing × plant spacing), to the nearest whole plant. Enter the counted number instead when it is known.")}</p>
-		${cc_table(head, rows, __("Add a crop on the Crop Details tab first."))}
-	</section></div>`);
-	bind_crop_cards(frm, field.$wrapper);
+	if (field && field.$wrapper) field.$wrapper.empty();
 }
 
 function plot_dialog(frm, c) {
@@ -427,7 +535,7 @@ function crop_dialog(frm, c) {
 			  get_query: () => ({ filters: { crop: d.get_value("crop") || "", used_in_basal: 1 } }) },
 			{ fieldname: "plantation_date", fieldtype: "Date", label: __("Planting Date"), default: c.plantation_date },
 			{ fieldtype: "HTML", options: `<p class="text-muted small">${__(
-				"Area, spacing and plant count are on the Plot Details tab (Edit Plot).")}</p>` },
+				"Area, spacing and plant count are under Area, Spacing & Plants on the Crop & Plot tab (Edit Plot).")}</p>` },
 		],
 		primary_action_label: __("Apply"),
 		primary_action(v) {
@@ -447,9 +555,73 @@ function crop_dialog(frm, c) {
 	d.show();
 }
 
+// What "Dose" means for each unit, shown as the Dose field's label.
+const DOSE_LABEL = {
+	"gm / plant": __("Dose – grams per plant"),
+	"kg / plant": __("Dose – kg per plant"),
+	"kg / acre": __("Dose – kg per acre"),
+	"kg / guntha": __("Dose – kg per guntha"),
+	"kg / hectare": __("Dose – kg per hectare"),
+};
+
+/**
+ * The line under Dose: what this dose comes to on this crop's plot, while typing.
+ * Only a guide: the row's real quantity, bags and cost come back from the server
+ * after Add, from the same plot area and plant count shown here.
+ */
+function dose_preview(frm, c, v) {
+	const crop = (frm.doc.crops || []).find((x) => x.name === c.name) || c;
+	const unit = v.rate_unit || "gm / plant";
+	const dose = flt(v.rate);
+	const plants = cint(crop.plant_count);
+	const acre = flt(crop.area_acre);
+	const areas = { "kg / acre": [acre, __("acre")], "kg / guntha": [acre * 40, __("guntha")],
+		"kg / hectare": [flt(crop.area_sq_m) / 10000, __("hectare")] };
+	const plot = __("{0} plot: {1} acre · {2} plants", [cc_esc(crop_title(crop)), cc_num(acre, 4), cc_num(plants, 0)])
+		+ (crop.plot_name ? ` · ${cc_esc(crop.plot_name)}` : "");
+	let sum, kg;
+	if (areas[unit]) {
+		const [area, word] = areas[unit];
+		if (!(area > 0)) {
+			return `<div class="text-muted small">${plot}</div><div class="text-danger small">${__(
+				"Enter the plot area on the Crop & Plot tab first: a dose per {0} is multiplied by it.", [word])}</div>`;
+		}
+		kg = dose * area;
+		sum = __("{0} kg per {1} × {2} {1} = <b>{3} kg</b>", [cc_num(dose, 4), word, cc_num(area, 4), cc_num(kg, 3)]);
+	} else {
+		const per_gm = unit === "kg / plant" ? 1000 : 1;
+		kg = (dose * per_gm * plants) / 1000;
+		sum = __("{0} {1} per plant × {2} plants = <b>{3} kg</b>",
+			[cc_num(dose, 4), unit === "kg / plant" ? "kg" : "gm", cc_num(plants, 0), cc_num(kg, 3)]);
+	}
+	const pack = flt(v.pack_kg);
+	let bags = "";
+	if (dose > 0 && pack > 0) {
+		const x = kg / pack;
+		const rounding = frm.doc.bag_rounding || "Round up (full bags)";
+		const n = rounding.startsWith("No rounding") ? x
+			: rounding.startsWith("Nearest") ? Math.round(x) : Math.ceil(x - 1e-9);
+		bags = " → " + __("{0} bags of {1} kg × {2} = <b>{3}</b>",
+			[cc_num(n, 2), cc_num(pack, 3), format_currency(flt(v.cost_per_bag)), format_currency(n * flt(v.cost_per_bag))]);
+	}
+	return `<div class="text-muted small">${plot}</div>`
+		+ (dose > 0 ? `<div class="small" style="margin-top:4px">${sum}${bags}</div>`
+			: `<div class="text-muted small" style="margin-top:4px">${__("Type the dose to see the quantity for this plot.")}</div>`);
+}
+
 function fertilizer_dialog(frm, c, row) {
 	const r = row || { rate_unit: "gm / plant" };
 	let name = r.fertilizer_name;
+	const refresh = () => {
+		const v = d.get_values(true) || {};
+		// what is typed, before the field is left
+		v.rate = flt(d.fields_dict.rate.$input.val());
+		// relabel without refreshing the field: a refresh would wipe the number being typed
+		const label = DOSE_LABEL[v.rate_unit] || __("Dose");
+		d.fields_dict.rate.df.label = label;
+		d.fields_dict.rate.$wrapper.find(".control-label").first().text(label);
+		d.fields_dict.preview.$wrapper.html(dose_preview(frm, c, v));
+	};
 	const d = new frappe.ui.Dialog({
 		title: row ? __("Edit Fertilizer — {0}", [crop_title(c)]) : __("Add Fertilizer to {0}", [crop_title(c)]),
 		fields: [
@@ -463,20 +635,27 @@ function fertilizer_dialog(frm, c, row) {
 					.then((res) => {
 						const m = res.message || {};
 						name = m.fertilizer_name;
-						d.set_values({ pack_kg: m.pack_kg, contains: m.contains, cost_per_bag: m.cost_per_bag });
+						d.set_values({ pack_kg: m.pack_kg, contains: m.contains, cost_per_bag: m.cost_per_bag })
+							.then(refresh);
 					});
 			  } },
 			{ fieldname: "contains", fieldtype: "Data", label: __("Contains"), default: r.contains },
-			{ fieldtype: "Section Break" },
-			{ fieldname: "rate", fieldtype: "Float", label: __("Rate"), default: r.rate, non_negative: 1 },
+			{ fieldtype: "Section Break", label: __("How much to apply") },
+			{ fieldname: "rate_unit", fieldtype: "Select", label: __("Give the dose"),
+			  options: select_options(BASAL_FERT_DF("rate_unit")), default: r.rate_unit, onchange: () => refresh(),
+			  description: __("Per plant: multiplied by the plant count. Per acre / guntha / hectare: multiplied by the plot area on the Crop & Plot tab.") },
 			{ fieldtype: "Column Break" },
-			{ fieldname: "rate_unit", fieldtype: "Select", label: __("Unit"),
-			  options: select_options(BASAL_FERT_DF("rate_unit")), default: r.rate_unit },
+			{ fieldname: "rate", fieldtype: "Float", label: DOSE_LABEL[r.rate_unit] || __("Dose"), default: r.rate,
+			  non_negative: 1, onchange: () => refresh(),
+			  description: __("The amount of this fertilizer to apply – not its price.") },
 			{ fieldtype: "Section Break" },
-			{ fieldname: "pack_kg", fieldtype: "Float", label: __("Pack (kg)"), default: r.pack_kg, non_negative: 1 },
+			{ fieldname: "preview", fieldtype: "HTML" },
+			{ fieldtype: "Section Break", label: __("Bag size and price") },
+			{ fieldname: "pack_kg", fieldtype: "Float", label: __("Bag Size (kg)"), default: r.pack_kg, non_negative: 1,
+			  onchange: () => refresh() },
 			{ fieldtype: "Column Break" },
-			{ fieldname: "cost_per_bag", fieldtype: "Currency", label: __("Cost / Bag"), default: r.cost_per_bag,
-			  non_negative: 1 },
+			{ fieldname: "cost_per_bag", fieldtype: "Currency", label: __("Price per Bag"), default: r.cost_per_bag,
+			  non_negative: 1, onchange: () => refresh() },
 		],
 		primary_action_label: row ? __("Apply") : __("Add"),
 		primary_action(v) {
@@ -497,6 +676,9 @@ function fertilizer_dialog(frm, c, row) {
 		},
 	});
 	d.show();
+	refresh();
+	// update the line on every keystroke too, not only when the field is left
+	d.fields_dict.rate.$input.on("input", () => setTimeout(refresh, 0));
 }
 
 function delete_fertilizer(frm, row) {
@@ -586,6 +768,7 @@ const CROP_CARDS_CSS = `
 .fa-cc .r { text-align: right; }
 .fa-cc .nowrap { white-space: nowrap; }
 .fa-cc-muted { color: var(--text-muted); font-size: var(--text-sm, 12px); }
+.fa-cc-basis { font-size: var(--text-xs, 11px); white-space: normal; line-height: 1.3; max-width: 150px; margin-left: auto; }
 .fa-cc-strong { font-weight: 600; color: var(--heading-color, var(--text-color)); }
 .fa-cc-card, .fa-cc-block, .fa-cc-empty { border: 1px solid var(--border-color); border-radius: var(--border-radius-md, 8px);
 	background: var(--card-bg, var(--fg-color)); overflow: hidden; }
@@ -601,6 +784,9 @@ const CROP_CARDS_CSS = `
 .fa-cc-row-actions { display: flex; flex-wrap: nowrap; gap: 4px; }
 .fa-cc-row-actions { justify-content: flex-end; }
 .fa-cc-danger { color: var(--red-600, #c0392b) !important; }
+.fa-cc-icon { padding: 4px 6px; line-height: 1; }
+.fa-cc-icon .icon { margin: 0; }
+.fa-cc-danger.fa-cc-icon .icon { stroke: var(--red-600, #c0392b); }
 .fa-cc-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 16px;
 	margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
 .fa-cc-details dt { color: var(--text-muted); font-size: var(--text-xs, 11px); font-weight: 500; }
@@ -630,6 +816,12 @@ const CROP_CARDS_CSS = `
 	color: var(--heading-color, var(--text-color)); }
 .fa-cc-empty { padding: 28px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .fa-cc-empty-title { font-weight: 600; color: var(--heading-color, var(--text-color)); }
+/* a medium-width form (laptop screens): tighter cells and Edit / Delete icons, so the table fits without a sideways scrollbar */
+@container fa-cc (max-width: 959px) {
+	.fa-cc-table th, .fa-cc-table td { padding: 6px 6px; }
+	.fa-cc-table th:first-child, .fa-cc-table td:first-child { padding-left: 12px; }
+	.fa-cc-table th:last-child, .fa-cc-table td:last-child { padding-right: 12px; }
+}
 /* a narrow form stacks every table row into a labelled card, so no column is off-screen */
 .fa-cc { container: fa-cc / inline-size; }
 @container fa-cc (max-width: 639px) {
@@ -676,6 +868,9 @@ frappe.ui.form.on("Basal Dose Recommendation", {
 		frappe.db.get_single_value("Farm Advisory Settings", "default_bag_rounding").then((v) => {
 			if (v && frm.doc.bag_rounding !== v) frm.set_value("bag_rounding", v);
 		});
+		frappe.db.get_single_value("Farm Advisory Settings", "default_branch").then((v) => {
+			if (v && !frm.doc.branch) frm.set_value("branch", v);
+		});
 		// the prototype opens with a Mango crop and its template; the Basal Dose
 		// page's crop tabs open a new record with their own crop instead
 		const start_crop = farm_advisory.basal_start_crop || "Mango";
@@ -702,7 +897,7 @@ frappe.ui.form.on("Basal Dose Recommendation", {
 			window.open("/api/method/farm_advisory.api.download_basal_csv?name=" +
 				encodeURIComponent(frm.doc.name));
 		}, __("Report"));
-		frm.add_custom_button(__("WhatsApp"), () => farm_advisory.share_whatsapp(frm, BASAL_PF), __("Report"));
+		frm.add_custom_button(__("Copy Text"), () => farm_advisory.copy_text(frm), __("Report"));
 	},
 
 	load_template_dialog(frm) {

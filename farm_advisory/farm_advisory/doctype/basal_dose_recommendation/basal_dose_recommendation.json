@@ -7,7 +7,10 @@
   "farmer_tab",
   "naming_series",
   "posting_date",
+  "branch",
   "header_cb",
+  "recommended_by",
+  "recommended_by_name",
   "farmer_section",
   "customer",
   "first_name",
@@ -22,6 +25,7 @@
   "pin_code",
   "farmer_cb2",
   "mobile_no",
+  "farmer_category",
   "whatsapp_same_as_mobile",
   "whatsapp_no",
   "email_id",
@@ -32,11 +36,10 @@
   "crop_details_tab",
   "crop_details_section",
   "crop_details_html",
-  "crops_section",
-  "crops",
-  "plot_details_tab",
   "plot_details_section",
   "plot_details_html",
+  "crops_section",
+  "crops",
   "crops_tab",
   "fertilizer_settings_section",
   "bag_rounding",
@@ -63,8 +66,8 @@
    "fieldname": "naming_series",
    "fieldtype": "Select",
    "label": "Series",
-   "options": "BDR-.YYYY.-",
-   "default": "BDR-.YYYY.-",
+   "options": "BDR-.FYS.-",
+   "default": "BDR-.FYS.-",
    "reqd": 1,
    "hidden": 1
   },
@@ -77,8 +80,31 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "label": "Branch",
+   "options": "Branch",
+   "in_standard_filter": 1,
+   "description": "Its address and phone print under the company name."
+  },
+  {
    "fieldname": "header_cb",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "recommended_by",
+   "fieldtype": "Link",
+   "label": "Recommended By",
+   "options": "User",
+   "default": "__user",
+   "description": "Prints in the farmer details and signs the recommendation."
+  },
+  {
+   "fieldname": "recommended_by_name",
+   "fieldtype": "Data",
+   "label": "Recommended By (Name)",
+   "fetch_from": "recommended_by.full_name",
+   "read_only": 1
   },
   {
    "fieldname": "farmer_section",
@@ -169,6 +195,13 @@
    "length": 10
   },
   {
+   "fieldname": "farmer_category",
+   "fieldtype": "Select",
+   "label": "Farmer Category",
+   "options": "\nSmall\nMarginal\nLarge",
+   "description": "Filled from the farmer's latest Crop Consultation (worked out from total farm area)."
+  },
+  {
    "fieldname": "whatsapp_same_as_mobile",
    "fieldtype": "Check",
    "label": "WhatsApp same as mobile number",
@@ -213,12 +246,12 @@
   {
    "fieldname": "crop_details_tab",
    "fieldtype": "Tab Break",
-   "label": "Crop Details"
+   "label": "Crop & Plot"
   },
   {
    "fieldname": "crop_details_section",
    "fieldtype": "Section Break",
-   "label": "Crops"
+   "label": "Crop & Plot Details"
   },
   {
    "fieldname": "crop_details_html",
@@ -239,14 +272,10 @@
    "options": "Basal Dose Crop"
   },
   {
-   "fieldname": "plot_details_tab",
-   "fieldtype": "Tab Break",
-   "label": "Plot Details"
-  },
-  {
    "fieldname": "plot_details_section",
    "fieldtype": "Section Break",
-   "label": "Plots"
+   "label": "Plots",
+   "hidden": 1
   },
   {
    "fieldname": "plot_details_html",
@@ -345,7 +374,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-24 12:57:03.480910",
  "modified_by": "Administrator",
  "module": "Farm Advisory",
  "name": "Basal Dose Recommendation",

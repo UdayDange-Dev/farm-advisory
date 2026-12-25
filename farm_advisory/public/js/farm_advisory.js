@@ -45,8 +45,11 @@ frappe.provide("farm_advisory");
 				Object.entries(vals).forEach(([k, v]) => {
 					if (row[k] === v) return;
 					row[k] = v;
-					const grid_row = grid && grid.grid_rows_by_docname[row.name];
-					if (grid_row) grid_row.refresh_field(k);
+					const grid_row = grid && grid.grid_rows_by_docname && grid.grid_rows_by_docname[row.name];
+					// a hidden table (edited through custom controls) has no cells to refresh
+					if (grid_row && !grid.df.hidden) {
+						try { grid_row.refresh_field(k); } catch (e) { console.warn("farm_advisory: grid refresh", k, e); }
+					}
 				});
 			});
 		});
@@ -61,6 +64,16 @@ frappe.provide("farm_advisory");
 			await frm.save();
 		}
 		return !frm.is_new();
+	};
+
+	/** Copy the WhatsApp text to the clipboard (v5 "Copy text"). */
+	farm_advisory.copy_text = async function (frm) {
+		if (!(await farm_advisory.ensure_saved(frm))) return;
+		const r = await frappe.call({
+			method: "farm_advisory.api.get_whatsapp_message",
+			args: { doctype: frm.doc.doctype, name: frm.doc.name },
+		});
+		frappe.utils.copy_to_clipboard((r.message || {}).text || "");
 	};
 
 	farm_advisory.pdf_url = function (frm, print_format) {
@@ -83,71 +96,6 @@ frappe.provide("farm_advisory");
 		frappe.utils.print(frm.doc.doctype, frm.doc.name, print_format);
 	};
 
-	/**
-	 * WhatsApp, as in the prototypes: share the PDF through the device's share
-	 * sheet when the browser supports file sharing; otherwise download the PDF
-	 * and open the WhatsApp chat with the text — the user attaches the file.
-	 * wa.me links cannot carry attachments, so we never claim they do.
-	 */
-	farm_advisory.share_whatsapp = async function (frm, print_format) {
-		if (!(await farm_advisory.ensure_saved(frm))) return;
-		const r = await frappe.call({
-			method: "farm_advisory.api.get_whatsapp_message",
-			args: { doctype: frm.doc.doctype, name: frm.doc.name },
-			freeze: true,
-			freeze_message: __("Preparing PDF for WhatsApp…"),
-		});
-		const { number, text } = r.message || {};
-		const wa_url = "https://wa.me/" + (number || "") + "?text=" + encodeURIComponent(text || "");
-		const filename = `${frm.doc.name}.pdf`;
-
-		let file = null;
-		try {
-			const res = await fetch(farm_advisory.pdf_url(frm, print_format), {
-				headers: { "X-Frappe-CSRF-Token": frappe.csrf_token },
-			});
-			const type = res.headers.get("content-type") || "";
-			if (res.ok && type.includes("pdf")) {
-				file = new File([await res.blob()], filename, { type: "application/pdf" });
-			}
-		} catch (e) {
-			file = null;
-		}
-
-		if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-			try {
-				await navigator.share({ files: [file], title: frm.doc.name, text });
-				return;
-			} catch (e) {
-				if (e && e.name === "AbortError") return;
-			}
-		}
-
-		let message;
-		if (file) {
-			const a = document.createElement("a");
-			a.href = URL.createObjectURL(file);
-			a.download = filename;
-			document.body.appendChild(a);
-			a.click();
-			setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-			message = __("The PDF has been downloaded. Attach it in the WhatsApp chat that opens.");
-		} else {
-			message = __("The PDF could not be generated here, so only the text will be sent.");
-		}
-		if (!number) message += "<br><br>" + __("No mobile / WhatsApp number on this record – choose the chat in WhatsApp.");
-		const d = new frappe.ui.Dialog({
-			title: __("Share on WhatsApp"),
-			fields: [{ fieldtype: "HTML", options: `<p>${message}</p>` }],
-			primary_action_label: __("Open WhatsApp"),
-			primary_action() {
-				window.open(wa_url, "_blank");
-				d.hide();
-			},
-		});
-		d.show();
-	};
-
 	/** Relabel form fields in English, Marathi or both (Spray prototype's language switch). */
 	farm_advisory.apply_labels = function (frm, labels, lang, tables) {
 		const t = (en, mr) =>
@@ -158,6 +106,11 @@ frappe.provide("farm_advisory");
 			if (!df) return;
 			if (!(f in frm.__fa_en)) frm.__fa_en[f] = df.label;
 			frm.set_df_property(f, "label", t(__(frm.__fa_en[f]), mr));
+			// Frappe draws a tab's title once; redraw it so tab labels follow the language too
+			if (df.fieldtype === "Tab Break" && frm.layout && frm.layout.tabs) {
+				const tab = frm.layout.tabs.find((x) => x.df && x.df.fieldname === f);
+				if (tab && tab.tab_link) tab.tab_link.find(".nav-link").text(t(__(frm.__fa_en[f]), mr));
+			}
 		});
 		Object.entries(tables || {}).forEach(([table, child]) => {
 			const grid = frm.fields_dict[table] && frm.fields_dict[table].grid;
@@ -172,36 +125,62 @@ frappe.provide("farm_advisory");
 		});
 	};
 
-	farm_advisory.lang_key = (v) => ({ English: "en", Marathi: "mr" })[v] || "both";
+	farm_advisory.lang_key = (v) => ({ English: "en", Marathi: "mr" })[v] || "en";
 
 	// ── farmer = ERPNext Customer ─────────────────────────────────────
 	// Address fields are set even when empty: a newly chosen farmer must not
 	// keep the previous farmer's address.
 	const ADDRESS_KEYS = ["customer_address", "address_display"];
 
+	// Farmer fields cleared when the form switches from one farmer to another.
+	// State keeps its default (Maharashtra) rather than going blank.
+	const FARMER_KEYS = ["first_name", "middle_name", "last_name", "village", "taluka", "district",
+		"pin_code", "landmark", "mobile_no", "whatsapp_no", "email_id", "farmer_category"];
+
+	/** Remember which farmer the form holds, so a switch can clear their details. */
+	farm_advisory.remember_customer = function (frm) {
+		frm.__fa_customer = frm.doc.customer || "";
+	};
+
 	farm_advisory.fill_from_customer = function (frm) {
+		const previous = frm.__fa_customer;
+		frm.__fa_customer = frm.doc.customer || "";
 		if (!frm.doc.customer) {
 			ADDRESS_KEYS.forEach((k) => frm.get_field(k) && frm.set_value(k, ""));
 			return;
 		}
+		// another farmer was on the form: none of their details may stay behind
+		const switching = !!previous && previous !== frm.doc.customer;
 		frappe.call({
 			method: "farm_advisory.utils.farmer.get_farmer_details",
-			args: { customer: frm.doc.customer },
+			args: { customer: frm.doc.customer, doctype: frm.doctype, name: frm.is_new() ? null : frm.doc.name },
 		}).then(async (r) => {
 			const v = r.message || {};
 			const count = v.address_count || 0;
+			const from = v._filled_from;
 			delete v.address_count;
+			delete v._filled_from;
+			if (switching) {
+				FARMER_KEYS.forEach((k) => { if (!(k in v)) v[k] = ""; });
+				if (!("whatsapp_same_as_mobile" in v)) v.whatsapp_same_as_mobile = 1;
+			}
 			frm.__fa_filling = true;
 			try {
 				for (const k of Object.keys(v)) {
 					if (!frm.get_field(k)) continue;
-					const always = ADDRESS_KEYS.includes(k);
+					const always = switching || ADDRESS_KEYS.includes(k);
 					if (always || (v[k] !== undefined && v[k] !== null && v[k] !== "")) {
-						await frm.set_value(k, v[k] == null ? "" : v[k]);
+						if ((frm.doc[k] ?? "") !== (v[k] ?? "")) await frm.set_value(k, v[k] == null ? "" : v[k]);
 					}
 				}
 			} finally {
 				frm.__fa_filling = false;
+			}
+			if (from) {
+				frappe.show_alert({
+					message: __("Details missing on the customer were taken from the last record: {0}.", [from]),
+					indicator: "blue",
+				});
 			}
 			if (count > 1) {
 				frappe.show_alert({
@@ -399,4 +378,9 @@ frappe.provide("farm_advisory");
 			});
 		});
 	};
+
+	// Each farmer form remembers its saved farmer, so picking another one clears the old details.
+	["Crop Consultation", "Spray Schedule", "Basal Dose Recommendation"].forEach((dt) =>
+		frappe.ui.form.on(dt, { refresh: (frm) => farm_advisory.remember_customer(frm) })
+	);
 })();

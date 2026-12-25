@@ -92,7 +92,8 @@ def age(from_date, to_date=None, lang="both"):
 	a = getdate(from_date)
 	b = getdate(to_date) if to_date else getdate(today())
 	if b < a:
-		return tr("Date is in the future", "तारीख भविष्यातील आहे", lang), 0
+		n = (a - b).days
+		return tr(f"Not planted yet – planting in {n} day{'' if n == 1 else 's'}", f"लागवड बाकी – {n} दिवसांनी", lang), 0
 	y = b.year - a.year
 	m = b.month - a.month
 	d = b.day - a.day

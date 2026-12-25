@@ -6,6 +6,8 @@
  "field_order": [
   "pump_hp",
   "source_ref",
+  "discharge",
+  "discharge_unit",
   "discharge_lpm",
   "head_m",
   "cb1",
@@ -31,12 +33,28 @@
    "columns": 2
   },
   {
-   "fieldname": "discharge_lpm",
+   "fieldname": "discharge",
    "fieldtype": "Float",
-   "label": "Discharge (LPM)",
+   "label": "Discharge",
    "non_negative": 1,
    "in_list_view": 1,
    "columns": 1
+  },
+  {
+   "fieldname": "discharge_unit",
+   "fieldtype": "Select",
+   "label": "Discharge Unit",
+   "options": "LPS\nLPM\nLPH",
+   "default": "LPM",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "discharge_lpm",
+   "fieldtype": "Float",
+   "label": "Discharge (LPM, calculated)",
+   "non_negative": 1,
+   "read_only": 1
   },
   {
    "fieldname": "head_m",
@@ -78,7 +96,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-24 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Agrismart Crop Consultancy",
  "name": "Crop Consultation Pump",

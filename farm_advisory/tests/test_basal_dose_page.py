@@ -205,6 +205,25 @@ class TestBasalDosePage(IntegrationTestCase):
 		for name, value in surfaces.items():
 			self.assertNotRegex(frappe.as_json(value, ensure_ascii=False), DEVANAGARI, name)
 
+	def test_crop_and_plot_share_one_tab(self):
+		"""Like Spray Schedule: one Crop & Plot tab holding the crops and their plots."""
+		meta = frappe.get_meta(BASAL)
+		tabs = [f.label for f in meta.fields if f.fieldtype == "Tab Break"]
+		self.assertEqual(tabs, ["Farmer Details", "Crop & Plot", "Fertilizer Recommendation"])
+		self.assertFalse(meta.get_field("plot_details_tab"))
+		order = [f.fieldname for f in meta.fields]
+		tab, crops_html, plots_html, next_tab = (
+			order.index("crop_details_tab"),
+			order.index("crop_details_html"),
+			order.index("plot_details_html"),
+			order.index("crops_tab"),
+		)
+		self.assertTrue(tab < crops_html < plots_html < next_tab)
+		# each crop block holds its Crop Details and Area, Spacing & Plants fields;
+		# the old plot table section stays in the schema but is not shown
+		self.assertEqual(meta.get_field("crop_details_section").label, "Crop & Plot Details")
+		self.assertTrue(meta.get_field("plot_details_section").hidden)
+
 	def test_form_has_no_print_section(self):
 		meta = frappe.get_meta(BASAL)
 		self.assertFalse(meta.get_field("recommendation_preview"))

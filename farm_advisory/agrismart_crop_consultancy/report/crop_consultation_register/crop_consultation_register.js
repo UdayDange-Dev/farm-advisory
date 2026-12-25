@@ -12,6 +12,8 @@ frappe.query_reports["Crop Consultation Register"] = {
 		  options: "\nDraft\nAgronomist Approved\nIssued to Farmer" },
 		{ fieldname: "max_severity", label: __("Highest Severity"), fieldtype: "Select",
 		  options: "\nLow\nMedium\nHigh\nCritical" },
+		{ fieldname: "farmer_category", label: __("Farmer Category"), fieldtype: "Select",
+		  options: "\nSmall\nMarginal\nLarge" },
 	],
 	formatter(value, row, column, data, default_formatter) {
 		value = default_formatter(value, row, column, data);

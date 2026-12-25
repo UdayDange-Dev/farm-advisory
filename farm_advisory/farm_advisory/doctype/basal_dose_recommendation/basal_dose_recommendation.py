@@ -12,12 +12,30 @@ from farm_advisory.utils.farmer import FarmerMixin
 
 class BasalDoseRecommendation(FarmerMixin, Document):
 	def validate(self):
+		self.set_print_defaults()
 		self.set_farmer_fields()
 		self.normalise_crops(strict=True)
 		self.drop_blank_rows()
 		self.validate_fertilizers()
 		self.validate_crops()
 		apply_basal_calculation(self)
+		self.validate_area_rates()
+
+	def validate_area_rates(self):
+		"""A rate per acre / guntha / hectare is worked out from the crop's plot area,
+		so that crop must have one (Crop & Plot tab), or the quantity would be 0."""
+		from farm_advisory.utils.basal_calc import PER_AREA_UNITS
+
+		crops = {c.crop_no: c for c in self.get("crops") or []}
+		for r in self.get("fertilizers") or []:
+			c = crops.get(r.crop_no)
+			if r.rate_unit in PER_AREA_UNITS and c and not flt(c.area_sq_m) > 0:
+				frappe.throw(
+					_(
+						"{0} (crop {1}): {2} is given in {3}, so enter the plot area on the Crop & Plot tab."
+					).format(c.crop or _("Crop"), c.crop_no, r.fertilizer_name or r.fertilizer, r.rate_unit),
+					title=_("Plot Area Needed"),
+				)
 
 	def normalise_crops(self, strict=False):
 		"""Number crops 1..n in row order and keep each fertilizer with its crop.

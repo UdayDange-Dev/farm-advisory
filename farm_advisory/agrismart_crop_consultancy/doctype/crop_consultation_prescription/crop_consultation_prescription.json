@@ -78,8 +78,10 @@
   },
   {
    "fieldname": "timing",
-   "fieldtype": "Data",
-   "label": "Timing"
+   "fieldtype": "Select",
+   "label": "Timing",
+   "options": "\nMorning\nEvening\nMid-day",
+   "default": "Morning"
   },
   {
    "fieldname": "remarks",
@@ -88,7 +90,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-24 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Agrismart Crop Consultancy",
  "name": "Crop Consultation Prescription",

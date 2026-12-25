@@ -60,8 +60,10 @@ BASAL_CROP = (
 	"total_cost",
 	"cost_per_plant",
 )
-BASAL_FERT = ("crop_no", "rate_gm", "qty_kg", "bags", "cost_per_kg", "amount", "cost_per_plant")
+BASAL_FERT = ("crop_no", "rate_gm", "qty_kg", "qty_basis", "bags", "cost_per_kg", "amount", "cost_per_plant")
 CC_PARENT = (
+	"land_r",
+	"farmer_category",
 	"crop_area_total",
 	"landholder_area_total",
 	"total_plants",
@@ -78,8 +80,14 @@ CC_PARENT = (
 	"irr_water_per_plant",
 	"irr_depth_mm",
 	"irr_status",
+	"crop_block_count",
+	"tests_normal",
+	"tests_watch",
+	"tests_action",
 )
-CC_BLOCK = ("block_no", "plant_age", "area_acre", "plant_count")
+CC_BLOCK = ("block_no", "crop_stage", "age_mode", "plant_age", "area_acre", "plant_count", "plants_per_acre")
+CC_PUMP = ("discharge_lpm",)
+CC_PROBLEM = ("evidence_count",)
 SHARE_DOCTYPES = ("Spray Schedule", "Basal Dose Recommendation", "Crop Consultation")
 
 
@@ -148,19 +156,35 @@ def preview_basal_dose(doc):
 @frappe.whitelist()
 def preview_crop_consultation(doc):
 	from farm_advisory.utils import consultation_calc as cc
+	from farm_advisory.utils import test_ranges
+	from farm_advisory.utils.i18n import lang_key
 
 	d = _form_doc("Crop Consultation", doc)
 	cc.apply_consultation_calculation(d)
 	return {
 		"parent": _pick(d, CC_PARENT),
 		"crop_blocks": _rows(d.crop_blocks, CC_BLOCK),
+		"pumps": _rows(d.pumps, CC_PUMP),
+		"problems": _rows(d.problems, CC_PROBLEM),
 		"panels": {
 			"advisory_html": cc.advisory_html(d),
 			"data_checks": cc.checks_html(d),
 			"followup_plan": cc.followup_html(d),
 			"ndvi_chart": cc.ndvi_svg(d),
+			"obs_checklist": cc.checklist_html(d),
+			**cc.test_panels(d),
 		},
+		"tests": test_ranges.results(d, lang_key(d.report_language)),
 	}
+
+
+@frappe.whitelist()
+def get_test_reference(lang="both"):
+	"""Parameter, unit, normal range and source of every soil / water test row (no record data)."""
+	from farm_advisory.utils import test_ranges
+
+	frappe.has_permission("Crop Consultation", "read", throw=True)
+	return test_ranges.reference(lang if lang in ("en", "mr", "both") else "both")
 
 
 @frappe.whitelist()
@@ -231,6 +255,7 @@ def get_first_spray_product(category):
 
 @frappe.whitelist()
 def get_whatsapp_message(doctype, name):
+	"""WhatsApp / copy text of a record."""
 	if doctype not in SHARE_DOCTYPES:
 		frappe.throw(_("Not supported"))
 	doc = frappe.get_doc(doctype, name)
@@ -264,3 +289,107 @@ def import_legacy_basal_file(content):
 	if len(content or "") > 2_000_000:
 		frappe.throw(_("File is too large."))
 	return parse_legacy_basal(content)
+
+
+@frappe.whitelist()
+def get_demo_consultation():
+	"""v5 "Load demo data": field values for a NEW, unsaved Crop Consultation form.
+
+	Writes nothing. The form fills itself and the user decides whether to save. Masters that
+	this site does not have are left out, so the demo never creates or invents records.
+	"""
+	from frappe.utils import add_years, getdate, today
+
+	frappe.has_permission("Crop Consultation", "create", throw=True)
+
+	def known(doctype, name):
+		return name if frappe.db.exists(doctype, name) else None
+
+	district = known("Farm District", "Ahilyanagar") or known("Farm District", "Ahmednagar")
+	crop = known("Farm Crop", "Pomegranate")
+	planted = getdate(add_years(today(), -5)).replace(month=6, day=15)
+	parent = {
+		"first_name": "Rajesh",
+		"last_name": "Patil",
+		"mobile_no": "9000000000",
+		"whatsapp_same_as_mobile": 1,
+		"state": known("Farm State", "Maharashtra"),
+		"district": district,
+		"taluka": known("Farm Taluka", "Sangamner"),
+		"latitude": 19.567,
+		"longitude": 74.21,
+		"gps_accuracy": 8,
+		"consultant": "Demo Consultant",
+		"farm_area_unit": "Acre",
+		"total_area": 10,
+		"irrigated_area": 7,
+		"non_irrigated_area": 3,
+		"dripper_lph": 4,
+		"drip_area": 5,
+		"filter_sand": 1,
+		"filter_screen": 1,
+		"soil_t_ph": 8.2, "soil_t_ec": 0.6, "soil_t_oc": 0.42, "soil_t_n": 250, "soil_t_p": 18,
+		"soil_t_k": 320, "soil_t_zn": 0.5, "soil_t_fe": 3.8, "soil_t_caco3": 12,
+		"water_ph": 7.9, "water_ec": 1.1, "water_tds": 700, "water_sar": 2.4, "water_rsc": 1.8,
+		"water_bicarbonate": 320, "water_iron": 0.4, "water_hardness": 260,
+		"next_visit": today(),
+	}  # fmt: skip
+	tables = {
+		"crop_blocks": [
+			{
+				"crop": crop,
+				"variety": known("Farm Crop Variety", "Pomegranate - Bhagwa") if crop else None,
+				"crop_stage": "Fruit development",
+				"irrigation_method": "Drip",
+				"age_mode": "From planting date",
+				"plantation_date": str(planted),
+				"area": 3,
+				"area_unit": "Acre",
+				"row_spacing": 4.5,
+				"plant_spacing": 2,
+				"spacing_unit": "Metre",
+			}
+		],
+		"water_sources": [{"source": "Borewell"}, {"source": "Farm pond"}],
+		"pumps": [{"pump_hp": "7.5 HP", "discharge": 3.5, "discharge_unit": "LPS", "status": "Working"}],
+		"problems": [
+			{
+				"block_no": 1,
+				"problem_type": "Physiological disorder",
+				"crop_stage": "Fruit development",
+				"affected_part": "Fruit",
+				"severity": "Medium",
+				"affected_pct": 5,
+				"observed_on": today(),
+				"observation": "Fruit cracking after irregular irrigation",
+			}
+		],
+		"prescription_items": [
+			{
+				"category": "Micronutrient",
+				"product": "Multi micronutrient",
+				"dose": 2,
+				"dose_unit": "gm",
+				"per": "1 L water",
+				"method": "Spray",
+				"timing": "Morning",
+			}
+		],
+	}
+	return {"parent": {k: v for k, v in parent.items() if v is not None}, "tables": tables}
+
+
+@frappe.whitelist()
+def get_consultation_spray_schedules(consultation):
+	"""The visit's farmer's Spray Schedules (the user's Spray Schedule permissions apply)."""
+	from farm_advisory.utils.consultation_outputs import spray_schedules
+
+	doc = frappe.get_doc("Crop Consultation", consultation)
+	doc.check_permission("read")
+	if not frappe.has_permission("Spray Schedule", "read"):
+		return {"allowed": False, "rows": []}
+	return {
+		"allowed": True,
+		"can_create": bool(frappe.has_permission("Spray Schedule", "create")),
+		"rows": spray_schedules(doc.customer),
+	}

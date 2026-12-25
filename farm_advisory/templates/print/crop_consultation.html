@@ -32,6 +32,11 @@
 .fa-cc-rpt .w5 i{font-style:normal;font-weight:700;color:var(--g9)}
 .fa-cc-rpt .pad{padding:6px 8px}
 .fa-cc-rpt .chip{display:inline-block;border:1px solid #9db8a3;border-radius:10px;padding:1px 8px;margin:2px;font-size:10.5px}
+.fa-cc-rpt .tone{display:inline-block;border-radius:9px;padding:0 7px;font-weight:700;font-size:10.5px}
+.fa-cc-rpt .tone.ok{background:#e3f4e6;color:#1e6b2e}
+.fa-cc-rpt .tone.warn{background:#fff4d6;color:#8a5a00}
+.fa-cc-rpt .tone.bad{background:#fde3e0;color:#a3261a}
+.fa-cc-rpt .prec{margin:4px 8px 6px 26px;padding:0;line-height:1.5;font-size:11px}
 .fa-cc-rpt .note{font-size:10px;color:#444;border-top:1px dashed #999;padding-top:6px;margin-top:6px}
 .fa-cc-rpt .sig{display:flex;justify-content:space-between;margin-top:26px;font-size:11px}
 .fa-cc-rpt .sig div{border-top:1px solid #333;padding-top:3px;min-width:170px;text-align:center}
@@ -69,10 +74,10 @@
   <div class="box"><h4>{{ r.L.blocks }}</h4>
     <table>
       <thead><tr><th>#</th><th>{{ r.L.crop }}</th><th>{{ r.L.variety }}</th><th>{{ r.L.stage }}</th>
-        <th>{{ r.L.age }}</th><th>{{ r.L.area }}</th><th>{{ r.L.spacing }}</th><th>{{ r.L.plants }}</th></tr></thead>
+        <th>{{ r.L.age }}</th><th>{{ r.L.area }}</th><th>{{ r.L.spacing }}</th><th>{{ r.L.ppa }}</th><th>{{ r.L.plants }}</th></tr></thead>
       <tbody>{% for b in r.blocks %}
         <tr><td>{{ b.no }}</td><td><b>{{ b.crop | e }}</b></td><td>{{ b.variety | e }}</td><td>{{ b.stage | e }}</td>
-          <td>{{ b.age | e }}</td><td>{{ b.area | e }}</td><td>{{ b.spacing | e }}</td><td>{{ b.plants }}</td></tr>
+          <td>{{ b.age | e }}</td><td>{{ b.area | e }}</td><td>{{ b.spacing | e }}</td><td>{{ b.ppa }}</td><td>{{ b.plants }}</td></tr>
       {% endfor %}</tbody>
     </table>
     {% if r.any_manual %}<div class="pad" style="font-size:10px">{{ r.L.manual }}</div>{% endif %}
@@ -89,6 +94,19 @@
           <td>{{ p.severity | e }}</td><td>{{ p.pct }}</td><td>{{ p.observation | e }}</td></tr>
       {% endfor %}</tbody>
     </table>
+  </div>
+  {% endif %}
+
+  {% if r.tests %}
+  <div class="box"><h4>{{ r.L.tests }}{% if r.test_meta %} · {{ r.test_meta | e }}{% endif %}</h4>
+    <table>
+      <thead><tr><th>{{ r.L.parameter }}</th><th>{{ r.L.value }}</th><th>{{ r.L.result }}</th><th>{{ r.L.normal }}</th></tr></thead>
+      <tbody>{% for x in r.tests %}
+        <tr><td>{{ x.group | e }} · {{ x.label | e }}</td><td><b>{{ x.value }}</b>{% if x.unit %} {{ x.unit | e }}{% endif %}</td>
+          <td><span class="tone {{ x.tone }}">{{ x.result | e }}</span></td><td style="font-size:10px">{{ x.normal | e }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    <div class="pad" style="font-size:10px">{{ r.L.test_disclaimer }}</div>
   </div>
   {% endif %}
 
@@ -123,6 +141,23 @@
     {% if r.notes %}<div class="pad"><small>{{ r.L.notes }}</small><br>{{ r.notes | e | replace("\n", "<br>") }}</div>{% endif %}
   </div>
 
+  {% if r.precautions %}
+  <div class="box"><h4>{{ r.L.precautions }}</h4>
+    <ol class="prec">{% for p in r.precautions %}<li>{{ p | e }}</li>{% endfor %}</ol>
+  </div>
+  {% endif %}
+
+  {% if r.spray %}
+  <div class="box"><h4>{{ r.L.spray_plan }}</h4>
+    <table>
+      <thead><tr><th>{{ r.L.schedule }}</th><th>{{ r.L.date }}</th><th>{{ r.L.crop }}</th><th>{{ r.L.sprays }}</th><th>{{ r.L.next_spray }}</th></tr></thead>
+      <tbody>{% for x in r.spray %}
+        <tr><td><b>{{ x.name }}</b></td><td>{{ x.date }}</td><td>{{ x.crop | e }}</td><td>{{ x.sprays }}</td><td>{{ x.next or "–" }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+
   <div class="box"><h4>{{ r.L.followups }}</h4><div class="pad">
     {% for d, dt in r.followups %}<span class="chip">{{ r.L.day }} {{ d }}: {{ dt }}</span>{% endfor %}
     {% if r.next_visit %}<div style="margin-top:4px"><b>{{ r.L.next_visit }}:</b> {{ r.next_visit }}</div>{% endif %}
@@ -132,6 +167,9 @@
     <div><small>{{ r.L.status }}</small><b>{{ r.status | e }}</b></div>
     <div><small>{{ r.L.agronomist }}</small><b>{{ (r.agronomist or "–") | e }}</b></div>
     <div><small>{{ r.L.reference }}</small><b>{{ (r.reference or "–") | e }}</b></div>
+    {% if r.approved %}<div class="w2"><small>{{ r.L.approved }}</small><b>{{ r.approved | e }}</b></div>{% endif %}
+    {% if r.issued %}<div><small>{{ r.L.issued }}</small><b>{{ r.issued | e }}</b></div>{% endif %}
+    {% if r.doc_name %}<div><small>{{ r.L.farm_id }}</small><b>{{ r.doc_name }}</b></div>{% endif %}
   </div>
 
   <div class="note">{{ r.L.disclaimer }}</div>

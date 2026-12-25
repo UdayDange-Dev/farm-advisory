@@ -124,7 +124,7 @@ class TestFarmAdvisory(IntegrationTestCase):
 		self.assertEqual((details["first_name"], details["last_name"]), ("Ramesh", "Patil"))
 
 	def test_spray_save_and_snapshot(self):
-		doc = _spray(self.customer).insert()
+		doc = _spray(self.customer, report_language="English + Marathi").insert()
 		self.assertEqual(doc.farmer_name, "Ramesh Patil")
 		self.assertEqual(doc.plant_count, 403)
 		self.assertEqual((doc.total_water, doc.tank_loads), (200, 1))
@@ -163,7 +163,7 @@ class TestFarmAdvisory(IntegrationTestCase):
 		self.assertEqual((doc.sprays[0].spray_no, doc.products[0].spray_no), (1, 1))
 
 	def test_spray_preview_matches_save(self):
-		doc = _spray(self.customer)
+		doc = _spray(self.customer, report_language="English + Marathi")
 		data = doc.as_dict(convert_dates_to_str=True)
 		data["__islocal"] = 1
 		for i, r in enumerate(data["sprays"] + data["products"]):

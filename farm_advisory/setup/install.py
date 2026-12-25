@@ -13,6 +13,8 @@ from frappe.permissions import add_permission, update_permission_property
 from farm_advisory.setup import seed_data as S
 
 ROLES = ("Farm Advisory Manager", "Farm Advisor")
+# approves and issues Crop Consultation prescriptions; reads farmers, never edits them
+AGRONOMIST = "Farm Agronomist"
 # Tables the app's own files are imported into, which only a migrated Frappe v16.50+ site has.
 REQUIRED_FRAMEWORK_TABLES = ("Sidebar", "Sidebar Item")
 
@@ -49,7 +51,7 @@ def setup():
 
 # --------------------------------------------------------------------------- #
 def create_roles():
-	for role in ROLES:
+	for role in (*ROLES, AGRONOMIST):
 		if not frappe.db.exists("Role", role):
 			frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(
 				ignore_permissions=True
@@ -154,23 +156,28 @@ def grant_erpnext_permissions():
 
 	Uses Custom DocPerm, so ERPNext's own permission files are untouched.
 	"""
+	advisor = (
+		("Customer", ("read", "write", "create", "report", "print")),
+		("Branch", ("read",)),
+		# the farmer address shown on every calculator comes from ERPNext Address
+		("Address", ("read",)),
+	)
+	agronomist = (("Customer", ("read", "report", "print")), ("Branch", ("read",)), ("Address", ("read",)))
 	for role in ROLES:
-		for doctype, rights in (
-			("Customer", ("read", "write", "create", "report", "print")),
-			("Branch", ("read",)),
-			# the farmer address shown on every calculator comes from ERPNext Address
-			("Address", ("read",)),
-		):
-			if frappe.db.exists(
-				"Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}
-			):
-				continue
-			add_permission(doctype, role, 0)
-			for right in rights:
-				update_permission_property(doctype, role, 0, right, 1, validate=False)
-			# Custom DocPerm defaults export to 1; only grant what is listed above.
-			if "export" not in rights:
-				update_permission_property(doctype, role, 0, "export", 0, validate=False)
+		_grant(role, advisor)
+	_grant(AGRONOMIST, agronomist)
+
+
+def _grant(role, grants):
+	for doctype, rights in grants:
+		if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}):
+			continue
+		add_permission(doctype, role, 0)
+		for right in rights:
+			update_permission_property(doctype, role, 0, right, 1, validate=False)
+		# Custom DocPerm defaults export to 1; only grant what is listed above.
+		if "export" not in rights:
+			update_permission_property(doctype, role, 0, "export", 0, validate=False)
 
 
 # --------------------------------------------------------------------------- #
@@ -327,7 +334,7 @@ def seed_settings():
 		"report_tagline": S.REPORT_TAGLINE,
 		# Only point at a branch that really exists, or the Link validation fails the save.
 		"default_branch": _first_seeded_branch(),
-		"default_report_language": "English + Marathi",
+		"default_report_language": "English",
 		"default_bag_rounding": "Round up (full bags)",
 	}
 	for field, value in defaults.items():

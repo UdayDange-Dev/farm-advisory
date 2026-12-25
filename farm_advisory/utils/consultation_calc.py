@@ -13,18 +13,31 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, escape_html, flt, getdate, today
 
-from farm_advisory.utils import measure
+from farm_advisory.utils import measure, test_ranges
 from farm_advisory.utils.i18n import lang_key, tr
-from farm_advisory.utils.numbers import fmt
+from farm_advisory.utils.numbers import fmt, js_round
 from farm_advisory.utils.spray_calc import age
 
 # tolerance for "equal" areas, in the farm's area unit (prototype: 0.01)
 AREA_TOLERANCE = 0.01
 FOLLOWUP_DAYS = (3, 7, 15, 30)
 SEVERITY_ORDER = ("Low", "Medium", "High", "Critical")
+AGE_DIRECT = "Enter directly"
+PLANNED = "Planned (not yet planted)"
+AGE_UNITS = {"Years": "वर्षे", "Months": "महिने", "Days": "दिवस"}
+# v5 observation checklist (shown on the Diagnosis tab)
+OBSERVATION_CHECKLIST = (
+	("Where in the plot? Which blocks?", "प्लॉटमध्ये कुठे? कोणते विभाग?"),
+	("How many plants / leaves / fruits affected?", "किती झाडे / पाने / फळे बाधित?"),
+	("Old or new growth?", "जुनी की नवीन पाने?"),
+	("Since how many days?", "किती दिवसांपासून?"),
+	("Last spray, fertilizer, irrigation, rain?", "शेवटची फवारणी, खत, सिंचन, पाऊस?"),
+	("Previous pest/disease on this plot?", "यापूर्वी या प्लॉटमध्ये कीड/रोग?"),
+)
 
 # --- stored value -> Marathi (from the prototype's LISTS) ------------------ #
 STAGES = {
+	PLANNED: "नियोजित (लागवड बाकी)",
 	"Nursery": "रोपवाटिका",
 	"Vegetative": "वाढीची अवस्था",
 	"Flowering": "फुलोरा",
@@ -218,15 +231,47 @@ CRACK_WORDS = ("crack", "तडे", "तडा", "फुट")
 # Pure calculations
 # --------------------------------------------------------------------------- #
 def block_calc(b, visit_date):
-	"""Plant age, area in acres and (unless typed in) the plant count of one crop block."""
+	"""Plant age, area in acres, plants per acre and (unless typed in) the plant count of one block.
+
+	Plants per acre is the v5 figure ``4046.856 m² ÷ (row × plant spacing)``, rounded for display.
+	The block's plant count is NOT plants-per-acre × acres: it is ``area ÷ (row × plant)``
+	rounded once (decision D3), so 3 acres at 4.5 × 2 m gives 1349, where multiplying the
+	rounded 450 per acre would give 1350.
+	"""
 	b.area_unit = b.area_unit or "Acre"
 	b.spacing_unit = b.spacing_unit or "Feet"
+	b.age_mode = b.get("age_mode") or "From planting date"
 	b.area_acre = measure.convert_area(b.area, b.area_unit, "Acre")
-	b.plant_age = age(b.plantation_date, visit_date, "en")[0] if b.get("plantation_date") else ""
+	per_plant = measure.area_per_plant_sq_m(b.row_spacing, b.plant_spacing, b.spacing_unit)
+	b.plants_per_acre = js_round(measure.SQ_M_PER_ACRE / per_plant) if per_plant > 0 else 0
+	planting = getdate(b.plantation_date) if b.get("plantation_date") else None
+	visit = getdate(visit_date or today())
+	if planting and planting > visit and not b.get("crop_stage"):
+		b.crop_stage = PLANNED
+	if b.get("crop_stage") == PLANNED:
+		b.age_mode = "From planting date"
+	if b.get("crop_stage") == PLANNED or (planting and planting > visit and b.age_mode != AGE_DIRECT):
+		b.plant_age = planned_age(planting, visit)
+	elif b.age_mode == AGE_DIRECT:
+		b.age_unit = b.get("age_unit") or "Years"
+		b.plant_age = f"{fmt(b.age_value, 2)} {b.age_unit}" if flt(b.get("age_value")) > 0 else ""
+	else:
+		b.plant_age = age(b.plantation_date, visit_date, "en")[0] if b.get("plantation_date") else ""
 	if not cint(b.plants_manual):
 		b.plant_count = measure.plant_count(
 			b.area, b.area_unit, b.row_spacing, b.plant_spacing, b.spacing_unit
 		)
+
+
+def planned_age(planting, visit):
+	"""Plant age text for a crop that is not planted yet."""
+	if not planting:
+		return "Not planted yet"
+	days = (planting - visit).days
+	when = planting.strftime("%d-%m-%Y")
+	if days <= 0:
+		return f"Not planted yet (planned date {when} has passed)"
+	return f"Not planted yet – planting in {days} day{'' if days == 1 else 's'} (on {when})"
 
 
 def ndvi_status(readings):
@@ -377,6 +422,15 @@ def apply_consultation_calculation(doc):
 		b.block_no = i
 		block_calc(b, doc.visit_date)
 	blocks = doc.get("crop_blocks") or []
+	doc.crop_block_count = len(blocks)
+	for p in doc.get("pumps") or []:
+		p.discharge_unit = p.discharge_unit or "LPM"
+		p.discharge_lpm = measure.to_lpm(p.discharge, p.discharge_unit)
+	from farm_advisory.utils.farmer import farmer_category_by_r
+
+	doc.land_r = measure.convert_area(doc.total_area, doc.farm_area_unit or "Acre", "Hectare") * 100
+	if not cint(doc.get("farmer_category_manual")):
+		doc.farmer_category = farmer_category_by_r(doc.land_r)
 	doc.crop_area_total = sum(flt(b.area_acre) for b in blocks)
 	doc.total_plants = sum(cint(b.plant_count) for b in blocks)
 	doc.crop_summary = ", ".join(dict.fromkeys(b.crop for b in blocks if b.crop))
@@ -384,6 +438,10 @@ def apply_consultation_calculation(doc):
 
 	problems = doc.get("problems") or []
 	doc.problem_count = len(problems)
+	media = doc.get("photos") or []
+	for i, p in enumerate(problems, start=1):
+		p.evidence_count = sum(1 for m in media if cint(m.case_no) == i)
+	test_ranges.apply(doc)
 	sev = [SEVERITY_ORDER.index(p.severity) for p in problems if p.severity in SEVERITY_ORDER]
 	doc.max_severity = SEVERITY_ORDER[max(sev)] if sev else ""
 
@@ -527,27 +585,16 @@ def advisory_cards(doc, lang=None):
 			}
 		)
 
-	water = []
-	if flt(doc.water_ec) >= 2:
-		water.append(
-			(
-				"Water EC ≥ 2 dS/m: salinity risk; watch crop tolerance and leaching.",
-				"पाणी EC ≥ २ dS/m: क्षारतेचा धोका; पिकाची सहनशीलता व निचरा पहा.",
-			)
-		)
-	if flt(doc.water_bicarbonate) >= 300:
-		water.append(
-			(
-				"High bicarbonate: emitter clogging and iron/zinc lock-up risk; consider acid treatment.",
-				"जास्त बायकार्बोनेट: ड्रिपर चोकअप व लोह/जस्त अडकण्याचा धोका; ॲसिड उपचार विचारा.",
-			)
-		)
-	if water:
+	# v5 lab interpretation (ICAR / ICAR-CSSRI / FAO). It replaces the older water-quality
+	# alerts, whose thresholds (EC >= 2, HCO3 >= 300 ppm) v5 covers with its own bands.
+	found = test_ranges.advice(doc)
+	if found:
+		c = test_ranges.counts(doc)
 		cards.append(
 			{
-				"level": "warn",
-				"title": "💧 " + t("Water quality alerts", "पाणी गुणवत्ता सूचना"),
-				"items": lines(water),
+				"level": "bad" if c["bad"] else "warn",
+				"title": "🧪 " + t("Soil & water test findings", "माती व पाणी चाचणी निष्कर्ष"),
+				"items": lines(found),
 			}
 		)
 
@@ -703,6 +750,27 @@ def checks_html(doc):
 		)
 		+ "</div>"
 	)
+
+
+def checklist_html(doc):
+	lang = lang_key(doc.report_language)
+	return (
+		'<div class="fa-cc"><ul>'
+		+ "".join(f"<li>{escape_html(tr(en, mr, lang))}</li>" for en, mr in OBSERVATION_CHECKLIST)
+		+ "</ul></div>"
+	)
+
+
+def test_panels(doc):
+	"""The Soil & Water Tests tab and the Prescription tab's findings panel."""
+	lang = lang_key(doc.report_language)
+	summary = test_ranges.summary_html(doc, lang)
+	return {
+		"soil_test_html": test_ranges.table_html(doc, "soil", lang),
+		"water_test_html": test_ranges.table_html(doc, "water", lang),
+		"test_summary": summary,
+		"rx_tests_html": summary,
+	}
 
 
 def followup_html(doc):

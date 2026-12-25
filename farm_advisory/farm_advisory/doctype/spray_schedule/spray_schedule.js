@@ -15,7 +15,7 @@ const WATER_DEFAULTS = { "Litres per acre": 200, "Litres per plant": 1, "Total w
 // Marathi labels from the prototype, used by the language switch
 const SPRAY_LABELS = {
 	parent: {
-		branch: "शाखा", posting_date: "तारीख",
+		branch: "शाखा", posting_date: "तारीख", recommended_by: "शिफारस करणारे", recommended_by_name: "शिफारस करणाऱ्याचे नाव", farmer_category: "शेतकरी वर्ग",
 		customer: "ग्राहकाचे नाव", first_name: "पहिले नाव", middle_name: "वडिलांचे / मधले नाव",
 		last_name: "आडनाव", farmer_name: "शेतकऱ्याचे नाव", village: "गाव", taluka: "तालुका",
 		district: "जिल्हा", state: "राज्य", pin_code: "पिन कोड", mobile_no: "मोबाईल नंबर",
@@ -123,7 +123,7 @@ frappe.ui.form.on("Spray Schedule", {
 		}
 		frm.add_custom_button(__("Print"), () => farm_advisory.print(frm, SPRAY_PF), __("Report"));
 		frm.add_custom_button(__("Download PDF"), () => farm_advisory.download_pdf(frm, SPRAY_PF), __("Report"));
-		frm.add_custom_button(__("WhatsApp"), () => farm_advisory.share_whatsapp(frm, SPRAY_PF), __("Report"));
+		frm.add_custom_button(__("Copy Text"), () => farm_advisory.copy_text(frm), __("Report"));
 	},
 
 	report_language(frm) {

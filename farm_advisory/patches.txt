@@ -8,3 +8,7 @@ farm_advisory.patches.v1_1.create_crop_consultancy_module
 # Patches added in this section will be executed after doctypes are migrated
 farm_advisory.patches.v1_0.setup_farm_advisory
 farm_advisory.patches.v1_1.setup_crop_consultancy
+farm_advisory.patches.v1_2.crop_consultancy_v5
+farm_advisory.patches.v1_2.spray_planning_in_spray_schedule
+farm_advisory.patches.v1_2.financial_year_series
+farm_advisory.patches.v1_2.farmer_category

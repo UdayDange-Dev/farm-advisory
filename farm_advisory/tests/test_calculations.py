@@ -69,7 +69,7 @@ class TestSprayCalc(UnitTestCase):
 	def test_age(self):
 		self.assertEqual(S.age("2025-01-15", "2026-03-10", "en"), ("1 yr 1 mo 23 days  (419 days)", 419))
 		self.assertEqual(S.age("2026-03-10", "2026-03-10", "en"), ("0 days  (0 days)", 0))
-		self.assertEqual(S.age("2026-03-11", "2026-03-10", "en")[0], "Date is in the future")
+		self.assertEqual(S.age("2026-03-11", "2026-03-10", "en")[0], "Not planted yet – planting in 1 day")
 		self.assertIn("वर्ष", S.age("2025-01-15", "2026-03-10", "mr")[0])
 
 
@@ -90,6 +90,26 @@ class TestBasalCalc(UnitTestCase):
 		self.assertEqual(B.bags_of(12.5, 25, B.ROUND_NEAREST), 1)  # half rounds up, like Excel
 		self.assertAlmostEqual(B.bags_of(9.65, 25, B.ROUND_NONE), 0.386)
 		self.assertEqual(B.bags_of(10, 0, B.ROUND_UP), 0)
+
+	def test_row_per_area_units(self):
+		from farm_advisory.utils import measure
+
+		acre = measure.to_sq_m(1, "Acre")
+		# 50 kg per acre on 2 acres = 100 kg, whatever the plant count
+		r = B.row_calc(50, "kg / acre", 25, 1250, 400, B.ROUND_UP, 2 * acre)
+		self.assertAlmostEqual(r["kg"], 100)
+		self.assertEqual((r["bags"], r["amount"]), (4, 5000))
+		self.assertAlmostEqual(r["gm"], 250)  # per-plant equivalent: 100 kg / 400 plants
+		# 1 acre is 40 guntha: 2 kg per guntha on 1 acre = 80 kg
+		self.assertAlmostEqual(B.row_calc(2, "kg / guntha", 25, 0, 100, B.ROUND_NONE, acre)["kg"], 80)
+		# 100 kg per hectare on 1 hectare
+		ha = measure.to_sq_m(1, "Hectare")
+		self.assertAlmostEqual(B.row_calc(100, "kg / hectare", 50, 0, 0, B.ROUND_UP, ha)["kg"], 100)
+		# no plants: the quantity still follows the area; per-plant figures are 0
+		zero = B.row_calc(100, "kg / hectare", 50, 900, 0, B.ROUND_UP, ha)
+		self.assertEqual((zero["gm"], zero["cost_per_plant"]), (0, 0))
+		self.assertEqual(zero["amount"], 1800)
+		self.assertEqual(B.RATE_UNITS, ("gm / plant", "kg / plant", "kg / acre", "kg / guntha", "kg / hectare"))
 
 	def test_row(self):
 		r = B.row_calc(0.05, "kg / plant", 25, 1250, 193, B.ROUND_UP)

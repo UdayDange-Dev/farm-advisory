@@ -10,7 +10,10 @@
   "crop_stage",
   "bahar",
   "irrigation_method",
+  "age_mode",
   "plantation_date",
+  "age_value",
+  "age_unit",
   "plant_age",
   "cb1",
   "area",
@@ -18,6 +21,7 @@
   "row_spacing",
   "plant_spacing",
   "spacing_unit",
+  "plants_per_acre",
   "plant_count",
   "plants_manual",
   "area_acre"
@@ -52,7 +56,7 @@
    "fieldname": "crop_stage",
    "fieldtype": "Select",
    "label": "Crop Stage",
-   "options": "\nNursery\nVegetative\nFlowering\nFruit set\nFruit development\nMaturity\nHarvest\nPost-harvest\nDormancy\nOther",
+   "options": "\nPlanned (not yet planted)\nNursery\nVegetative\nFlowering\nFruit set\nFruit development\nMaturity\nHarvest\nPost-harvest\nDormancy\nOther",
    "in_list_view": 1,
    "columns": 2
   },
@@ -70,9 +74,33 @@
    "options": "\nDrip\nSprinkler\nFlood\nRainfed"
   },
   {
+   "fieldname": "age_mode",
+   "fieldtype": "Select",
+   "label": "Plant Age By",
+   "options": "From planting date\nEnter directly",
+   "default": "From planting date"
+  },
+  {
    "fieldname": "plantation_date",
    "fieldtype": "Date",
-   "label": "Planting Date"
+   "label": "Planting Date",
+   "depends_on": "eval:doc.age_mode!='Enter directly'",
+   "description": "For a crop not planted yet, enter the planned planting date."
+  },
+  {
+   "fieldname": "age_value",
+   "fieldtype": "Float",
+   "label": "Plant Age",
+   "non_negative": 1,
+   "depends_on": "eval:doc.age_mode=='Enter directly'"
+  },
+  {
+   "fieldname": "age_unit",
+   "fieldtype": "Select",
+   "label": "Age Unit",
+   "options": "Years\nMonths\nDays",
+   "default": "Years",
+   "depends_on": "eval:doc.age_mode=='Enter directly'"
   },
   {
    "fieldname": "plant_age",
@@ -120,6 +148,12 @@
    "default": "Feet"
   },
   {
+   "fieldname": "plants_per_acre",
+   "fieldtype": "Int",
+   "label": "Plants per Acre",
+   "read_only": 1
+  },
+  {
    "fieldname": "plant_count",
    "fieldtype": "Int",
    "label": "No. of Plants",
@@ -141,7 +175,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-24 12:08:40.758943",
  "modified_by": "Administrator",
  "module": "Agrismart Crop Consultancy",
  "name": "Crop Consultation Block",

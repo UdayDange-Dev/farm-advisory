@@ -12,6 +12,7 @@ COLUMNS = [
 	("farmer_name", _("Farmer"), "Data", None, 170),
 	("customer", _("Customer"), "Link", "Customer", 130),
 	("mobile_no", _("Mobile"), "Data", None, 105),
+	("farmer_category", _("Farmer Category"), "Data", None, 110),
 	("village", _("Village"), "Link", "Farm Village", 110),
 	("district", _("District"), "Link", "Farm District", 110),
 	("crop_summary", _("Crops"), "Data", None, 170),
@@ -24,7 +25,7 @@ COLUMNS = [
 	("agronomist", _("Agronomist"), "Data", None, 130),
 	("next_visit", _("Next Visit"), "Date", None, 95),
 ]
-FILTER_FIELDS = ("customer", "village", "district", "status", "max_severity", "branch")
+FILTER_FIELDS = ("customer", "village", "district", "status", "max_severity", "branch", "farmer_category")
 
 
 def execute(filters=None):
