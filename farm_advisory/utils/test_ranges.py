@@ -466,16 +466,16 @@ def summary_html(doc, lang):
 	def items(tone):
 		return "".join(
 			f'<span class="fa-cc-chip {tone}">{e(tr(*x["glabel"], lang))}: {e(tr(*x["ref"]["l"], lang))} '
-			f"{_num(x['value'])} – {e(tr(x['en'], x['mr'], lang))}</span>"
+			+ f"{_num(x['value'])} – {e(tr(x['en'], x['mr'], lang))}</span>"
 			for x in fl
 			if x["tone"] == tone
 		)
 
 	parts = [
 		'<div class="fa-cc"><div>'
-		f'<span class="fa-cc-chip ok">{c["ok"]} {e(tr("normal", "सामान्य", lang))}</span>'
-		f'<span class="fa-cc-chip warn">{c["warn"]} {e(tr("watch", "निरीक्षण", lang))}</span>'
-		f'<span class="fa-cc-chip bad">{c["bad"]} {e(tr("action", "उपाय", lang))}</span></div>'
+		+ f'<span class="fa-cc-chip ok">{c["ok"]} {e(tr("normal", "सामान्य", lang))}</span>'
+		+ f'<span class="fa-cc-chip warn">{c["warn"]} {e(tr("watch", "निरीक्षण", lang))}</span>'
+		+ f'<span class="fa-cc-chip bad">{c["bad"]} {e(tr("action", "उपाय", lang))}</span></div>'
 	]
 	if c["bad"]:
 		parts.append(

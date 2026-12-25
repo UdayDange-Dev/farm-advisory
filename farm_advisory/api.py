@@ -117,7 +117,7 @@ def _rows(rows, fields):
 
 
 @frappe.whitelist()
-def preview_spray_schedule(doc):
+def preview_spray_schedule(doc: str | dict):
 	d = _form_doc("Spray Schedule", doc)
 	d.normalise_sprays(strict=False)
 	for p in d.products or []:
@@ -135,7 +135,7 @@ def preview_spray_schedule(doc):
 
 
 @frappe.whitelist()
-def preview_basal_dose(doc):
+def preview_basal_dose(doc: str | dict):
 	d = _form_doc("Basal Dose Recommendation", doc)
 	d.normalise_crops(strict=False)
 	for f in d.fertilizers or []:
@@ -154,7 +154,7 @@ def preview_basal_dose(doc):
 
 
 @frappe.whitelist()
-def preview_crop_consultation(doc):
+def preview_crop_consultation(doc: str | dict):
 	from farm_advisory.utils import consultation_calc as cc
 	from farm_advisory.utils import test_ranges
 	from farm_advisory.utils.i18n import lang_key
@@ -179,7 +179,7 @@ def preview_crop_consultation(doc):
 
 
 @frappe.whitelist()
-def get_test_reference(lang="both"):
+def get_test_reference(lang: str = "both"):
 	"""Parameter, unit, normal range and source of every soil / water test row (no record data)."""
 	from farm_advisory.utils import test_ranges
 
@@ -188,7 +188,7 @@ def get_test_reference(lang="both"):
 
 
 @frappe.whitelist()
-def parse_satyukt_json(content):
+def parse_satyukt_json(content: str):
 	"""Field values and NDVI rows from a pasted Satyukt JSON (nothing is saved)."""
 	from farm_advisory.utils.consultation_calc import parse_satyukt
 
@@ -203,7 +203,7 @@ def parse_satyukt_json(content):
 
 
 @frappe.whitelist()
-def get_crop_defaults(crop):
+def get_crop_defaults(crop: str):
 	"""Default spacing and the basal fertilizer template for a crop.
 
 	Mirrors ``rowFromTpl`` in the reference: a template override wins, else
@@ -241,7 +241,7 @@ def get_crop_defaults(crop):
 
 
 @frappe.whitelist()
-def get_first_spray_product(category):
+def get_first_spray_product(category: str):
 	"""The prototype pre-selects the first product of a category."""
 	frappe.has_permission("Spray Product", "read", throw=True)
 	return frappe.db.get_value(
@@ -254,7 +254,7 @@ def get_first_spray_product(category):
 
 
 @frappe.whitelist()
-def get_whatsapp_message(doctype, name):
+def get_whatsapp_message(doctype: str, name: str):
 	"""WhatsApp / copy text of a record."""
 	if doctype not in SHARE_DOCTYPES:
 		frappe.throw(_("Not supported"))
@@ -272,7 +272,7 @@ def get_whatsapp_message(doctype, name):
 
 
 @frappe.whitelist()
-def download_basal_csv(name):
+def download_basal_csv(name: str):
 	doc = frappe.get_doc("Basal Dose Recommendation", name)
 	doc.check_permission("export")
 	safe = "".join(ch if ch.isalnum() else "_" for ch in (doc.farmer_name or "Farmer"))
@@ -283,7 +283,7 @@ def download_basal_csv(name):
 
 
 @frappe.whitelist()
-def import_legacy_basal_file(content):
+def import_legacy_basal_file(content: str):
 	"""Field values for a new Basal Dose Recommendation from an old calculator file."""
 	frappe.has_permission("Basal Dose Recommendation", "create", throw=True)
 	if len(content or "") > 2_000_000:
@@ -380,7 +380,7 @@ def get_demo_consultation():
 
 
 @frappe.whitelist()
-def get_consultation_spray_schedules(consultation):
+def get_consultation_spray_schedules(consultation: str):
 	"""The visit's farmer's Spray Schedules (the user's Spray Schedule permissions apply)."""
 	from farm_advisory.utils.consultation_outputs import spray_schedules
 

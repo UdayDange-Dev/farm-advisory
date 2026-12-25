@@ -10,19 +10,19 @@ from farm_advisory.agrismart_crop_consultancy.report import consultancy_report_u
 from farm_advisory.utils import test_ranges
 
 COLUMNS = [
-	("visit_date", _("Visit Date"), "Date", None, 95),
-	("consultation", _("Consultation"), "Link", "Crop Consultation", 140),
-	("farmer_name", _("Farmer"), "Data", None, 160),
-	("village", _("Village"), "Link", "Farm Village", 110),
-	("test_group", _("Test"), "Data", None, 70),
-	("parameter", _("Parameter"), "Data", None, 170),
-	("value", _("Value"), "Float", None, 80),
-	("unit", _("Unit"), "Data", None, 80),
-	("result", _("Result"), "Data", None, 210),
-	("tone", _("Rating"), "Data", None, 80),
-	("normal_range", _("Normal Range"), "Data", None, 260),
-	("test_lab", _("Lab"), "Data", None, 120),
-	("test_sample_date", _("Sample Date"), "Date", None, 95),
+	("visit_date", "Visit Date", "Date", None, 95),
+	("consultation", "Consultation", "Link", "Crop Consultation", 140),
+	("farmer_name", "Farmer", "Data", None, 160),
+	("village", "Village", "Link", "Farm Village", 110),
+	("test_group", "Test", "Data", None, 70),
+	("parameter", "Parameter", "Data", None, 170),
+	("value", "Value", "Float", None, 80),
+	("unit", "Unit", "Data", None, 80),
+	("result", "Result", "Data", None, 210),
+	("tone", "Rating", "Data", None, 80),
+	("normal_range", "Normal Range", "Data", None, 260),
+	("test_lab", "Lab", "Data", None, 120),
+	("test_sample_date", "Sample Date", "Date", None, 95),
 ]
 TONES = {"ok": "Normal", "warn": "Watch", "bad": "Action"}
 

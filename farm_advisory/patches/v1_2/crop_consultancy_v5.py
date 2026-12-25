@@ -15,6 +15,7 @@ Idempotent: every step only fills what is still empty, so a second run changes n
 """
 
 import frappe
+from frappe.query_builder.functions import IfNull
 
 from farm_advisory.setup.install import setup
 
@@ -80,11 +81,13 @@ def migrate_timing():
 def migrate_precautions():
 	# A patch runs once per site, at the migrate that adds these columns, so every record that
 	# has no precaution set at that moment was saved before v5.
-	untouched = " and ".join(f"ifnull({f}, 0) = 0" for f in ALL_PRECAUTIONS)
-	frappe.db.sql(
-		f"""update `tabCrop Consultation` set {", ".join(f"{f} = 1" for f in DEFAULT_PRECAUTIONS)}
-		where {untouched}"""
-	)
+	cc = frappe.qb.DocType("Crop Consultation")
+	query = frappe.qb.update(cc)
+	for f in DEFAULT_PRECAUTIONS:
+		query = query.set(cc[f], 1)
+	for f in ALL_PRECAUTIONS:
+		query = query.where(IfNull(cc[f], 0) == 0)
+	query.run()
 
 
 def fill_counters():

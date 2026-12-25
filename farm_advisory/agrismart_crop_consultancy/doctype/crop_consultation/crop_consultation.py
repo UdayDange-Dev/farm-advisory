@@ -169,7 +169,7 @@ class CropConsultation(FarmerMixin, Document):
 		workflow.issue(self)
 
 	@frappe.whitelist()
-	def revert_to_draft(self, reason=None):
+	def revert_to_draft(self, reason: str | None = None):
 		workflow.revert(self, reason)
 
 	@frappe.whitelist()
@@ -186,7 +186,7 @@ class CropConsultation(FarmerMixin, Document):
 
 
 @frappe.whitelist()
-def make_spray_schedule(source_name, target_doc=None):
+def make_spray_schedule(source_name: str, target_doc: str | dict | None = None):
 	"""For ``frappe.model.open_mapped_doc``: a new Spray Schedule filled in from this visit."""
 	args = frappe.flags.args or {}
 	return workflow.make_spray_schedule(source_name, cint(args.get("block_no")) or 1)

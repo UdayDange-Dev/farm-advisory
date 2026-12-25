@@ -714,7 +714,7 @@ def advisory_html(doc):
 		chips.append(f'<span class="fa-cc-chip">{b.block_no}. {e(" · ".join(x for x in bits if x))}</span>')
 	parts = [
 		f'<div class="fa-cc">{"".join(chips)}'
-		f'<div class="fa-cc-note warn">{e(t("Recommendation = Crop + Variety + Age + Stage + Problem + Weather + Satellite evidence. Chemicals are never auto-selected.", "शिफारस = पीक + वाण + वय + अवस्था + समस्या + हवामान + उपग्रह पुरावा. रसायने आपोआप निवडली जात नाहीत."))}</div>'
+		+ f'<div class="fa-cc-note warn">{e(t("Recommendation = Crop + Variety + Age + Stage + Problem + Weather + Satellite evidence. Chemicals are never auto-selected.", "शिफारस = पीक + वाण + वय + अवस्था + समस्या + हवामान + उपग्रह पुरावा. रसायने आपोआप निवडली जात नाहीत."))}</div>'
 	]
 	cards = advisory_cards(doc, lang)
 	if not cards:

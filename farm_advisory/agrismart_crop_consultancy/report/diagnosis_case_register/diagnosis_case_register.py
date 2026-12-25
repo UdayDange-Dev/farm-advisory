@@ -9,21 +9,21 @@ from frappe import _
 from farm_advisory.agrismart_crop_consultancy.report import consultancy_report_utils as u
 
 COLUMNS = [
-	("visit_date", _("Visit Date"), "Date", None, 95),
-	("consultation", _("Consultation"), "Link", "Crop Consultation", 140),
-	("farmer_name", _("Farmer"), "Data", None, 160),
-	("village", _("Village"), "Link", "Farm Village", 110),
-	("case_no", _("Case"), "Int", None, 55),
-	("block_no", _("Block"), "Int", None, 55),
-	("crop", _("Crop"), "Link", "Farm Crop", 110),
-	("problem_type", _("Problem"), "Data", None, 150),
-	("crop_stage", _("Stage"), "Data", None, 110),
-	("affected_part", _("Part"), "Data", None, 90),
-	("severity", _("Severity"), "Data", None, 80),
-	("affected_pct", _("Affected %"), "Percent", None, 85),
-	("evidence_count", _("Evidence"), "Int", None, 75),
-	("observation", _("Observation"), "Data", None, 220),
-	("prescription_status", _("Prescription Status"), "Data", None, 140),
+	("visit_date", "Visit Date", "Date", None, 95),
+	("consultation", "Consultation", "Link", "Crop Consultation", 140),
+	("farmer_name", "Farmer", "Data", None, 160),
+	("village", "Village", "Link", "Farm Village", 110),
+	("case_no", "Case", "Int", None, 55),
+	("block_no", "Block", "Int", None, 55),
+	("crop", "Crop", "Link", "Farm Crop", 110),
+	("problem_type", "Problem", "Data", None, 150),
+	("crop_stage", "Stage", "Data", None, 110),
+	("affected_part", "Part", "Data", None, 90),
+	("severity", "Severity", "Data", None, 80),
+	("affected_pct", "Affected %", "Percent", None, 85),
+	("evidence_count", "Evidence", "Int", None, 75),
+	("observation", "Observation", "Data", None, 220),
+	("prescription_status", "Prescription Status", "Data", None, 140),
 ]
 
 

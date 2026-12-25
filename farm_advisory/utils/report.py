@@ -121,7 +121,7 @@ def fa_spray_context(doc):
 		_kv(
 			t("Spacing (row × plant)", "अंतर (ओळ × झाड)"),
 			f"{fmt(doc.row_spacing, 4)} × {fmt(doc.plant_spacing, 4)} "
-			f"{i18n.opt(doc.spacing_unit, i18n.SPACING_UNITS, lang)}"
+			+ f"{i18n.opt(doc.spacing_unit, i18n.SPACING_UNITS, lang)}"
 			if flt(doc.row_spacing) and flt(doc.plant_spacing)
 			else "",
 		),
@@ -129,7 +129,7 @@ def fa_spray_context(doc):
 		_kv(
 			t("Total water", "एकूण पाणी"),
 			f"{fmt(water, 1)} L ({fmt(doc.water_value, 4)} "
-			f"{i18n.opt(doc.water_basis, i18n.WATER_BASIS, lang)})"
+			+ f"{i18n.opt(doc.water_basis, i18n.WATER_BASIS, lang)})"
 			if water
 			else "",
 			"w2",
@@ -587,8 +587,12 @@ def fa_consultation_sheet_context(doc, sheet="photos"):
 
 
 def render_spray_html(doc):
+	# The template is a fixed path in this app, not user input.
+	# nosemgrep
 	return frappe.render_template(SPRAY_TEMPLATE, {"r": fa_spray_context(doc)})
 
 
 def render_basal_html(doc):
+	# The template is a fixed path in this app, not user input.
+	# nosemgrep
 	return frappe.render_template(BASAL_TEMPLATE, {"r": fa_basal_context(doc)})

@@ -192,7 +192,7 @@ def _address_values(customer, current):
 
 
 @frappe.whitelist()
-def get_address_display(customer, address):
+def get_address_display(customer: str, address: str):
 	"""Text of one of a Customer's addresses (the form's Address picker)."""
 	frappe.has_permission("Customer", "read", customer, throw=True)
 	if address not in linked_addresses(customer):
@@ -202,7 +202,9 @@ def get_address_display(customer, address):
 
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
-def customer_address_query(doctype, txt, searchfield, start, page_len, filters):
+def customer_address_query(
+	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict | str | None
+):
 	"""Link query for ``customer_address``: only the chosen Customer's addresses.
 
 	Checked against Customer read permission, so an advisor who may open the
@@ -309,7 +311,7 @@ def _last_record(customer, exclude_doctype=None, exclude_name=None):
 
 
 @frappe.whitelist()
-def get_farmer_details(customer, doctype=None, name=None):
+def get_farmer_details(customer: str, doctype: str | None = None, name: str | None = None):
 	"""Values to pre-fill on a calculator when a Customer is chosen.
 
 	The Customer's own fields come first; mobile / email fall back to its
@@ -369,17 +371,17 @@ def _default_link(doctype, preferred=None):
 
 @frappe.whitelist()
 def create_customer(
-	first_name,
-	middle_name=None,
-	last_name=None,
-	mobile_no=None,
-	email_id=None,
-	whatsapp_no=None,
-	village=None,
-	taluka=None,
-	district=None,
-	state=None,
-	pin_code=None,
+	first_name: str,
+	middle_name: str | None = None,
+	last_name: str | None = None,
+	mobile_no: str | None = None,
+	email_id: str | None = None,
+	whatsapp_no: str | None = None,
+	village: str | None = None,
+	taluka: str | None = None,
+	district: str | None = None,
+	state: str | None = None,
+	pin_code: str | None = None,
 ):
 	"""Create (or find by mobile number) the Customer for a farmer.
 

@@ -310,9 +310,30 @@ class TestCropConsultation(IntegrationTestCase):
 			frappe.set_user("Administrator")
 
 
+def _ensure_address_template():
+	"""A fresh test site (CI) has no default Address Template until the setup wizard runs."""
+	if frappe.db.exists("Address Template", {"is_default": 1}):
+		return
+	from frappe.contacts.doctype.address_template.address_template import get_default_address_template
+
+	country = "India" if frappe.db.exists("Country", "India") else frappe.db.get_value("Country", {})
+	if frappe.db.exists("Address Template", country):
+		frappe.db.set_value("Address Template", country, "is_default", 1)
+	else:
+		frappe.get_doc(
+			{
+				"doctype": "Address Template",
+				"country": country,
+				"is_default": 1,
+				"template": get_default_address_template(),
+			}
+		).insert(ignore_permissions=True)
+
+
 class TestAddressFetch(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
+		_ensure_address_template()
 		self.customer = _customer()
 		for name in frappe.get_all(
 			"Dynamic Link",

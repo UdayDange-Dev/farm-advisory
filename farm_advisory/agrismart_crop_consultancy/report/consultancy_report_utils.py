@@ -4,6 +4,7 @@
 """Shared by the Crop Consultancy reports: permitted visits first, then their child rows."""
 
 import frappe
+from frappe import _
 
 PARENT_FIELDS = ["name", "visit_date", "farmer_name", "mobile_no", "village", "status"]
 
@@ -70,4 +71,6 @@ def block_crops(names):
 
 
 def columns(spec):
-	return [{"fieldname": f, "label": l, "fieldtype": t, "options": o, "width": w} for f, l, t, o, w in spec]
+	return [
+		{"fieldname": f, "label": _(l), "fieldtype": t, "options": o, "width": w} for f, l, t, o, w in spec
+	]
